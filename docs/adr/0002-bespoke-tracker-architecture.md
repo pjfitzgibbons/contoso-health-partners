@@ -92,7 +92,7 @@ assertions, and a record that an auditor could follow.
 | Index | **SQLite via stdlib `sqlite3`** | No server, no driver, no ORM needed. It is a cache, so schema migrations are irrelevant — delete and reindex |
 | Validation | **Pydantic v2** | Schema for the YAML files, which is how `B3` becomes server-side instead of a lint |
 | CLI | **Typer** | One core library behind both front ends — see *CLI surface*. CI and hooks call the CLI |
-| Charts | **Mermaid**, generated | Already working. The renderer becomes a consumer of the index instead of a snapshot file |
+| Charts | **Generated HTML** — CSS Grid for bars and lanes, inline SVG for dependency arrows | No Mermaid, no JS charting library, no build step. See *Rendering* |
 | Packaging | **`uv run`**, no Docker | See below |
 
 ### Not Docker, and here is the argument
@@ -135,8 +135,10 @@ That is the same principle the current gantt tooling already uses: `extract.py` 
 | `tracker status` | Counts, `needs-triage` list, index age |
 | `tracker list [--lane a-enforcement] [--milestone act-0] [--ready]` | Filtered items |
 | `tracker show 23` | One item: GitHub facts joined with ours |
-| `tracker ready` | **The lane heads with dependencies met — `D3`** |
-| `tracker board` | Terminal lane board |
+| `tracker next [--lane L]` | **One answer: the single task to start now.** The acceptance criterion for Phase 1 |
+| `tracker ready` | One per lane — the parallel view, for concurrent sessions |
+| `tracker why 23` | Why this item is not startable: blocked by, behind a lane head, iced, or unestimated |
+| `tracker board` | Terminal lane board, ASCII columns |
 | `tracker validate` | The lint. Non-zero exit. Runs in the pre-commit hook and before `freeze` |
 
 **Write what the user named — immediate**
@@ -173,6 +175,58 @@ a value the user just typed, so a confirmation prompt would only add a keystroke
 already made. The second pair write values *the tool derived* across many items, where a dry run is
 the only chance to catch a wrong inference before it is committed. The dividing line is **who chose
 the value**, not how many rows change.
+
+### `tracker next` — the Phase 1 acceptance criterion
+
+Phase 1 ships no HTML and no server, so the terminal has to answer *what do I do now* well enough to
+work from. That is one command with one answer:
+
+```
+$ tracker next
+#1  [3] Attribution hook has five bypasses          lane A enforcement   P2
+    ready · 5d at 5 pts/week · unblocks #20
+
+$ tracker next --lane e-writing
+#19 [5] Post: multi-repo harness configuration      lane E writing       P2
+    ready · 7d · head of lane (3 behind it)
+```
+
+Selection order, which is the whole algorithm:
+
+1. drop anything `Done`, `Icebox`, or `needs-triage`
+2. drop anything with an unmet `depends_on`
+3. drop anything that is not its lane's head
+4. sort by `priority`, then `ordinal`, then issue number
+5. print the first
+
+`tracker ready` prints step 3's survivors — one per lane — which is the concurrency answer:
+
+```
+$ tracker ready
+LANE               TAKE  EST  BLOCKED BY
+a-enforcement      #1    3    —
+b-wp-publish       #7    2    —
+c-workspace-docs   #4    1    —
+d-agents           #9    3    —
+e-writing          #19   5    —
+f-mcp-config       #17   2    —
+g-standalone       #23   2    —
+z-sweep            #6    3    #1 #2 #3 #14 #16 #17
+```
+
+`tracker why` explains a negative, which is the part a chart conveys badly anyway:
+
+```
+$ tracker why 20
+#20 not startable
+  · depends on #1 (open), #21 (open)
+  · behind lane head #19 in lane E writing
+```
+
+All three take `--json`, so an agent can consume them without parsing columns.
+
+🔑 **If `tracker next` is not useful enough to work from, Phase 1 has failed** and the HTML views are
+not optional after all. That is the explicit test, decided before building rather than after.
 
 ## Data model
 
@@ -318,6 +372,28 @@ recovery mechanism for the CLI path**, which is why it is worth making robust fi
 A corollary for sequencing: **build reconcile before build create.** Reconcile alone makes the whole
 system tolerant of every creation route, including ones we have not thought of.
 
+### Sub-issues — GitHub owns the relationship, we own the planning
+
+Checked against `A4`, `A5`, `A6` on 2026-10-10.
+
+| Need | Met? | By what |
+|---|---|---|
+| `A4` sub-tasks are **first-class and schedulable** | ✅ | A sub-issue **is** an issue, so it gets its own number, its own item file, and therefore its own estimate, lane, baseline and dependencies |
+| `A4` appear in every view | ✅ | **`Auto-add sub-issues to project` is already enabled**, so children join without ceremony |
+| `A5` parent roll-up without double-count | ✅ | `subIssuesSummary{total completed percentCompleted}` from GitHub, plus our rule that a parent with children carries no estimate. Sum is computed in the index |
+| `A6` arbitrary depth | ✅ | **8 levels**, against the two we use |
+| Per-parent capacity | ✅ | **100 children.** A 13-point item splitting into more than 100 is not a splitting problem |
+| **Cross-repo parent/child** | ✅ | Documented, and `gh` accepts a **URL** as well as a number for `--parent` and `--add-sub-issue`. ⚠️ Docs-verified, **not hands-tested** — only one repo exists today. Confirm during Act 1 |
+
+**So no tracker-side parent field.** Parentage joins the GitHub-owned column alongside title, state
+and labels: read via `Issue.parent`, cached in the index, never written to an item file. The only
+tracker-side rule is the one `A5` needs — *a parent with children must have an empty estimate* —
+which `validate` enforces.
+
+The cross-repo answer is the one that mattered. Had sub-issues been same-repo only, the Act 1
+migration would have broken every split parent whose children moved to an app repo, and parentage
+would have had to live in our files after all.
+
 ### The join key, and why `issue:` alone is wrong
 
 🔧 **Corrected by this question.** An issue *number* is not stable — `gh issue transfer` changes it,
@@ -344,6 +420,52 @@ Reconcile repairs a stale `issue:` from `node_id` rather than reporting a false 
 The 13-point sync engine in the plan below is **mostly reconcile and transfer handling**, not field
 synchronisation — because field synchronisation does not exist. If two-way field sync were in scope
 the number would be much larger and the risk open-ended, which is exactly why it is not.
+
+## Rendering — generated HTML, not Mermaid
+
+**Decided 2026-10-10: Mermaid is out.** All charts, graphs and tables are generated HTML.
+
+| Artifact | Technique |
+|---|---|
+| Lane board | **CSS Grid** — lanes are rows, statuses are columns |
+| Gantt / timeline bars | **CSS Grid** — a bar is a column span; duration is `grid-column: start / span n` |
+| **Dependency arrows** | **Inline SVG** overlaid on the grid |
+| Tables, roll-ups, ready queue | plain `<table>`, server-rendered |
+| Colour / status | CSS custom properties, with shape or label as well as colour so nothing depends on hue alone |
+
+No JS charting library and no build step: Jinja templates emit HTML, CSS does the layout. Interaction
+in Phase 3 is HTMX attributes.
+
+### What this gains
+
+**Dependency arrows become possible.** The reason the Gantt was shelved was that Mermaid `gantt`
+sequences with `after` but **draws no arrows and has no critical path** — so `Depends On` affected
+bar position only and the reader could not see *why*. Inline SVG over a CSS grid draws the edges.
+The chart that was abandoned as not-worth-it becomes the chart that shows the real structure.
+
+Also: no 44-character label truncation, real tooltips, and a lane board and a timeline that are the
+same template with different column semantics.
+
+### What this costs
+
+⚠️ **GitHub will no longer render the charts.** Mermaid in a committed `.md` renders natively in the
+GitHub UI, so anyone with the link saw the chart with no tooling. An HTML file in a repo displays as
+**source**. So:
+
+- The charts become **build artifacts, not committed evidence** — generated into `.tracker/out/` and
+  **gitignored**, not committed like `docs/gantt/*.md` were.
+- **`G1` is unaffected**, because `G1` is about the tracking *data* — the item YAML — which is still
+  committed and diffable. It is the *rendering* that stops being viewable without running something.
+- If a chart is ever needed in a blog post or for someone with no checkout, it is a screenshot or a
+  published page, not a repo file.
+
+That is a real loss and worth stating plainly; the gain is a chart that shows dependencies at all.
+
+### Consequence for phasing
+
+HTML rendering sits in **Phase 2**, not Phase 1. Phase 1 answers *what next* in the terminal
+instead; see `tracker next`. The templates and the server land together in Phase 2, since serving an
+existing template is nearly free once it exists.
 
 ## Requirements coverage and estimates
 
@@ -381,7 +503,7 @@ Fibonacci, `>5 must split` applies to this plan too.
 | **H3 H4** | Fields readable, on the item | **free — YAML** | 0 |
 | **H5** | Automatic membership | reconcile creates missing files | 2 |
 | **H6** | Validation hooks | pre-commit hook runs `tracker validate` | 2 |
-| **C7** | Gantt | existing renderer, re-pointed | 2 |
+| **C7** | Gantt + lane board | **HTML templates: CSS Grid + SVG arrows** | 8 → split |
 | — | **GitHub sync engine** | **see hard items** | 13 → split |
 | — | Index + reindex | SQLite schema, rebuild | 3 |
 | — | Web shell, auth-free, localhost | FastAPI + Jinja + HTMX | 3 |
@@ -429,18 +551,28 @@ Where the UI effort concentrates.
 
 ### Not hard, but easy to get wrong
 
-**`A4` sub-issues** (3) — GitHub's sub-issue graph is GraphQL-only and `gh` has no wrapper, so this
-needs raw `gh api graphql`. Verified earlier in this project.
+**`A4` sub-issues** (2, down from 3) — 🔧 **corrected 2026-10-10.** The earlier note that this
+needs raw GraphQL was wrong. `gh` wraps it fully on 2.102.0 — `gh issue create --parent`,
+`gh issue edit --add-sub-issue|--parent|--remove-parent`. Reads come from one query over
+`Issue.parent` / `subIssues` / `subIssuesSummary`.
+
+**Parentage is a GitHub-owned field.** It is *not* stored in item files, for the same reason labels
+are not: GitHub already holds it, so a copy could only diverge. See *Sub-issues* below.
 
 ## Phasing — each phase independently useful
 
 | Phase | Contents | sp | Standing value if we stop here |
 |---|---|---|---|
-| **1 — CLI + files, no web** | schema, validation, cycle detection, pull+index, ready queue, Mermaid | ~20 | **Already beats today**: real dependencies, real cycle detection, server-side split rule, baselines, evidence in git, no rate limits |
-| **2 — read-only web** | FastAPI shell, lane board, item view, Gantt page | ~12 | The board GitHub cannot draw |
+| **1 — CLI only, terminal views** | schema, validation, cycle detection, pull, reconcile, index, **`next` / `ready` / `why` / `board`** | ~20 | **Already beats today**: real dependencies, cycle detection, server-side split rule, baselines, evidence in git, no rate limits, and a usable *what-next* answer |
+| **2 — HTML views** | Jinja templates, CSS Grid board and timeline, SVG dependency arrows, `tracker render` → `.tracker/out/`, then FastAPI serving the same templates | ~18 | The board and the arrows nothing we have can draw |
 | **3 — write UI + sync** | drag, title mirror, orphan reconcile, transfer handling | ~26 | Full replacement |
 
-**Phase 1 is the honest recommendation.** It is ~20 points — four weeks — and it clears more MUSTs
+**Phase 1 returns to ~20 points — four weeks — on one condition:** the terminal must answer
+*what next* well enough to work from, which is `tracker next` above. Charts are deferred to Phase 2
+and are a *presentation* upgrade, not a capability one, because every fact a chart would show is
+already in the index by the end of Phase 1.
+
+**Phase 1 is the recommendation.** It is ~20 points — four weeks — and it clears more MUSTs
 than any tool in the survey, including the three nobody satisfied. Phases 2 and 3 are convenience
 and can be judged later, on evidence, which is also the project's own methodology.
 
@@ -500,7 +632,9 @@ workspace).
 | **React / Vue / Svelte SPA** | A build step, `node_modules`, and an API boundary, for a single-user local board. HTMX does drag-and-drop with attributes |
 | **Streamlit / Gradio** | Fast to start, fights you on layout, and a kanban board is exactly the layout they are bad at |
 | **TUI (Textual)** | Genuinely attractive and much cheaper — but a board is a 2-D spatial artifact and the chart needs to be shareable in a blog post |
-| **Static site generator** | Read-only by construction, so Phase 3 is impossible. Phase 1 plus committed Mermaid is the better version of this idea |
+| **Static site generator** | Read-only by construction, so Phase 3 is impossible. Phase 1's `tracker render` is the useful part of this idea without the framework |
+| **Mermaid** | **Rejected 2026-10-10.** Renders free on GitHub, but **draws no dependency arrows and has no critical path** — the limitation that made the Gantt not worth building. Also truncates labels and has no tooltips |
+| **A JS chart library** (Chart.js, D3, Frappe Gantt) | A dependency and a build step for layout that CSS Grid already does. D3 would be justified only if the dependency graph needed force-directed layout |
 
 ### Scope
 

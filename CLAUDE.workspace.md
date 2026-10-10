@@ -70,7 +70,7 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
         server closes at least one 🔍 row.
 - [ ] **0.4** Install `az` + `bicep`. `dotnet` + a SQL Server client needed for Act 1.
       `psql` and `uv` deferred to Act 2.
-      Present: `node` 21, `python3`, `docker`, `git` 2.39, **`gh` 2.100.0 (authenticated)**.
+      Present: `node` 21, `python3`, `docker`, `git` 2.39, **`gh` 2.102.0 (authenticated)** — wraps sub-issues.
 - [ ] **0.5** **GitHub tracking.** Acts become milestones, the 50 numbered `PLAN.md` items and
       ~20 `.claude/TODO.md` defects become issues, Projects v2 carries the Gantt fields. Scheme in
       `docs/adr/0001-github-tracking-and-gantt.md`, decided 2026-10-10. **Blocked twice:** the `gh`

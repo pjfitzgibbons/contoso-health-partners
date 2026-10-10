@@ -145,9 +145,12 @@ children, as required. This is deliberate redundancy: the sub-issue graph is API
 in a plain-text read of the repo, and the body is what survives a transfer, a clone, and a reader
 with no GitHub account.
 
-🔍 **Open:** `gh` CLI has no sub-issue commands as of 2.100.0. Creating the parent/child link needs
-a GraphQL `addSubIssue` mutation. Unverified — confirm the mutation name and whether it is still
-behind a feature preview header before the migration script depends on it.
+🔧 **Retracted 2026-10-10 — this was wrong.** `gh` **does** wrap sub-issues, verified on the
+installed **2.102.0**: `gh issue create --parent <n|url>`, and on `gh issue edit`
+`--add-sub-issue`, `--remove-sub-issue`, `--parent`, `--remove-parent`. GraphQL also exposes
+`addSubIssue` / `removeSubIssue` / `reprioritizeSubIssue` and `Issue.parent` /
+`Issue.subIssues` / `Issue.subIssuesSummary`, so reads are a single query. **No preview header, no
+raw GraphQL required.** Limits: **100 sub-issues per parent, 8 levels of nesting.**
 
 ### 5. Labels
 
