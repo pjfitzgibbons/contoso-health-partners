@@ -21,7 +21,8 @@ auditable identity platform on Azure.
 The premise: **Contoso Health Partners**, a mid-size specialty care org, has accumulated three
 customer-service apps over roughly ten years under different teams and changing leadership. Each
 was built by a different group, in a different stack, with its own hand-rolled authentication and
-its own user table. **All three hold PHI** — see *Why all of it is PHI* below; this is not the
+its own user table. **All three hold PHI** — see *Why all of it is PHI* in
+[`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md); this is not the
 hedge it first appears to be. None has an audit trail worth the name. This is not a strawman — it is the median state of a company that has been
 shipping for a decade.
 
@@ -163,143 +164,21 @@ trusted from this list:
 
 ---
 
-## Regulatory landscape (verified 2026-09-10)
+## Regulatory landscape
 
-Established early because it drives every downstream design decision — and because two items in
-the original brief needed correcting.
+**→ [`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md)** —
+source of truth for which regimes bind Contoso, which we adopt voluntarily, and what each forces on
+the design. Contents: corrections to the brief · what actually applies · why all of it is PHI · the
+instructional gap · business associate agreements · FDA predicate rules.
 
-### Corrections to the brief
+Three conclusions the rest of this plan rests on:
 
-- **"FDA CFR pt 12"** is **21 CFR Part 11** — *Electronic Records; Electronic Signatures*. There
-  is no Part 12 in this space.
-- **Part 11 and Annex 11 may not actually bind us.** Part 11 applies to records an FDA-regulated
-  entity must keep under a *predicate rule* (drugs, devices, biologics, clinical trials). EU
-  Annex 11 is EU **GMP** — manufacturing. A care-delivery org is squarely under HIPAA and
-  probably neither of the others. **Act 3.3 does an honest applicability analysis.** We will still
-  engineer to Part 11 and Annex 11 because they are the strictest audit-trail and data-integrity
-  bar available, and clearing them makes HIPAA straightforward — but we will state plainly which
-  controls are *required* versus *voluntarily adopted*. Claiming compliance you don't have is its
-  own liability.
-
-### What actually applies
-
-| Regime | Status | What it forces on us |
-|---|---|---|
-| **HIPAA Security Rule** (45 CFR 164 Subpart C) | In force | Access control, unique user ID, automatic logoff, encryption (currently *addressable*), audit controls, integrity, transmission security |
-| **HIPAA Privacy / Breach Notification** | In force | Minimum necessary, accounting of disclosures, 60-day breach notice |
-| **HIPAA Security Rule NPRM** | **Proposed, not final.** Published 2025-01-06; comments closed 2025-03-07; OMB targets ~July 2027. Current rule remains in effect. | Would make **MFA mandatory** and **encryption at rest and in transit mandatory** (removing "addressable"), plus asset inventory and network mapping. **We build to this now** — it is where the puck is going, and good practice regardless. |
-| **HITECH** | In force | Business-associate liability, breach economics |
-| **21 CFR Part 11** | Applicability TBD (Act 3.3) | §11.10(e) secure, computer-generated, time-stamped audit trails that never obscure prior values; §11.10(d) access limited to authorized individuals; §11.300 password/ID controls; Subpart C electronic signatures |
-| **EU GMP Annex 11** | Applicability TBD. **Draft revision published 2025-07-07**, consultation closed 2025-10-07, final expected mid-2026. | Grows 5 → 19 pages, 17 chapters. First time **cybersecurity is a core GMP requirement** (~20 subsections). New identity-and-access-management chapter, ~10 subsections on audit trails, cloud services explicitly in scope, supplier and contract obligations. Companion **new Annex 22 (AI)** limits GMP-critical AI to static deterministic models. Directly relevant to us. |
-| **ALCOA+** | Guidance, universally expected | **A**ttributable, **L**egible, **C**ontemporaneous, **O**riginal, **A**ccurate, plus **C**omplete, **C**onsistent, **E**nduring, **A**vailable |
-| **GDPR** | If any EU data subjects | Lawful basis, DSARs, erasure, residency, processor DPA |
-| **NIST SP 800-63B** | Not law; the reference standard | Authenticator assurance levels — what "MFA" concretely means |
-| **42 CFR Part 2**, state law (CCPA/CPRA, TX HB 300) | Situational | Substance-use records, state privacy overlays |
-
-### Why all of it is PHI
-
-*(Established 2026-09-11. This governs Act 3.1 and every scoping argument after it.)*
-
-**The identity model, stated precisely** *(corrected 2026-09-11 — an earlier draft of this section
-had patients holding accounts. They do not.)*:
-
-| Table | Who | Classification |
-|---|---|---|
-| **Users** | App users: Contoso internal staff **and external healthcare-partner staff** | **Confidential, not PHI.** No protected-individual data lives here |
-| **Customers** | The protected individuals themselves — patients | **Strictly PHI** |
-
-Patients are the *subjects* of the data, not *users* of the systems. With that settled, the
-scoping move every team reaches for is still foreclosed, on two independent legs, either
-sufficient:
-
-1. **The association is the health information.** PHI is individually identifiable information
-   relating to health status, the **provision of health care**, or payment for it, held by a
-   covered entity. For a care-delivery org, the fact that a named person is a patient *of a
-   specialty care organization* is itself information about the provision of care. There is no
-   neutral demographics table inside a covered entity's patient system — the record's existence
-   is the disclosure.
-
-2. **The cross-app reference IDs are linking identifiers.** Safe Harbor de-identification
-   (§164.514(b)(2)) requires removing 18 identifiers, among them *any other unique identifying
-   number, characteristic, or code*, and separately bars re-identification codes derived from the
-   data. 🔍 **R15** A `patient_id` in `caretasks` that joins to `patient-directory` **is** such an
-   identifier. `caretasks` cannot be scoped out for holding no clinical fields; it holds a pointer
-   into a PHI system, and the pointer is the identifier. The same applies to `referral-intake`.
-
-**Two user populations, and the harder split is not the obvious one.** The Users table mixes
-**internal staff** with **external healthcare-partner staff** — people employed by organizations
-Contoso does not control. That is materially harder than a staff/consumer split:
-
-- **No HR feed for partner employees — and this is a different *kind* of failure.** 🏛 Internal
-  deprovisioning is a **process failure**: you had the information and fumbled it. That is the
-  2008 story in Act 3.2, and in principle a good runbook, a central directory, and a checklist
-  fix it. Partner deprovisioning is an **information failure**: the event happens inside an
-  organization that has no obligation to tell you, and you may not learn of it for years. **No
-  amount of discipline reaches it.** Only architecture does:
-  - **Federation** is the real answer — the partner authenticates against their own IdP, so their
-    offboarding propagates to you for free, because you never held the credential. (Act 5.1)
-  - **Time-bounded access** that expires by default rather than persisting until revoked, for the
-    smaller partners who have no IdP to federate with. (Act 5.7)
-  - **Access recertification** — periodic re-attestation *by the partner*, which converts an
-    unanswerable question into a scheduled one. (Act 8.3)
-
-  📝 That progression — a control you cannot fix with care, only with design — is the strongest
-  argument for the Act 5 work anywhere in the project.
-- **Delegated administration** becomes a genuine requirement — who creates and removes partner
-  accounts, under whose authority, with what evidence.
-- **Minimum necessary across an organizational boundary** — a partner's staff should see only the
-  patients attached to their own referrals. A cleaner and more forceful case for Act 5.8 than a
-  purely internal one.
-- **One policy for two risk profiles.** Naive state: partner staff and internal coordinators share
-  the same flow, the same MFA posture (none), the same session length, the same recovery path.
-- **`referral-intake`'s `FIRST_SUPERUSER`** sits in this table alongside everyone else.
-
-**Consequences, which run through the whole plan:**
-- **Act 3.1 collapses in an instructive way.** 📝 The expected finding is *"good, we can scope down
-  — only the Rolodex is really in scope."* The analysis destroys that hope and the three buckets
-  turn out to be one. That is the moment that feeds 3.4.
-- **Act 2.5 is worse than labeled.** Nightly prod restores put **PHI**, not PII, onto unmanaged
-  developer endpoints.
-- **The Coordinator Console (2.7) joins three PHI systems**, not one plus two auxiliaries.
-- **For Contoso, Azure is a business associate across the entire estate** — so every service
-  touching any of the three must be BAA-covered, which widens 🔍 **R3** considerably for Acts 6–7.
-  *(This does not change our own position: our data is synthetic, so no BAA is required for
-  anything we deploy.)*
-
-### The instructional gap
-
-**Every regime above is deliberately technology-neutral, and they are neutral in overlapping ways
-that leave a hole exactly where the engineering cost is.** Stacked together they form a rigorous,
-mutually-reinforcing description of *what a compliant system is* — and contain almost nothing
-about *how to build one*. This is the thesis of the Interlude post; see below.
-
-### Business associate agreements
-
-The *why* belongs in **Act 3.3** — a BAA is the legal mechanism by which HIPAA obligations flow
-downhill to vendors and their subcontractors, which is the natural companion to "which regimes
-bind us." The *how* belongs in **Act 4.1**, as a scored requirement.
-
-Two hard inputs already known:
-- **Auth0 signs a BAA only on enterprise/contracted tiers**, not self-service ones. That is a
-  direct input to the Act 4 decision.
-- 🔍 **R3** Microsoft offers a BAA covering HIPAA for *in-scope* Azure services under its data
-  protection addendum, and the in-scope list is specific — not every Azure service is covered.
-
-📝 **The trigger is the data, not the industry and not the platform.** Readers routinely assume
-"healthcare app on cloud ⇒ we need a BAA." No PHI, no business-associate relationship, no BAA.
-**This project never needs one**, because the synthetic-data rule keeps us permanently out of
-scope — which is worth saying out loud, since it is the clearest demonstration of why that rule is
-load-bearing beyond ethics. R3 is therefore subject-matter research for Acts 3.3 and 4.2, **not an
-operational gate on deploying anything.** *(Amended 2026-09-11: previously flagged as blocking Act
-1. It doesn't.)*
-
-The residual concern is narrower and lands later: designing on services a real covered entity
-could not use would teach an architecture that has to be unwound in production. That risk is in
-Acts 6–7 (Event Hub, Log Analytics, Blob immutability), not Act 1, where App Service and Azure SQL
-are core services.
-
-Either way it points at the same design: **keep PHI out of the identity provider entirely.**
-Auth0 holds identifiers and authorization facts; PHI stays in our own databases.
+1. **All three apps hold PHI.** There is no scoping-down move. Act 3.1 expects three buckets, finds
+   one.
+2. **The regimes specify *what* completely and *how* almost not at all.** Interlude I; and why Act 6
+   is a design problem, not a configuration one.
+3. **Keep PHI out of the identity provider.** Identifiers and authorization facts only, whichever
+   vendor Act 4 picks.
 
 ---
 
@@ -426,7 +305,7 @@ independent of the security-architecture thread — see Editorial rule 1.
 ### Interlude — The framework with no instructions *(no code, no cloud)*
 
 Publishes second, immediately after Post W1 and before Act 1. Costs nothing to write — the
-research is already in the Regulatory Landscape section above — and it motivates everything that
+research is already done, in [`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md) — and it motivates everything that
 follows.
 
 **The argument.** HIPAA §164.312(b) requires "audit controls" and never says what to log, at what
@@ -692,7 +571,8 @@ is where a real person walks into it.
   Conflating them is the mistake; doing only one of them is worse.
 
   **Axis 1 — scope, at system and record level.** *Is this in scope?* Binary, and the answer is
-  yes, uniformly, for the two reasons in *Why all of it is PHI*. Run it expecting three buckets —
+  yes, uniformly, for the two reasons in *Why all of it is PHI*
+  ([`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md)). Run it expecting three buckets —
   PII, PHI, neither — and watch them collapse into one. 📝 The post should let the reader make the
   scoping argument first and then take it away; that sequence is the lesson, and skipping to the
   answer wastes it.
@@ -769,7 +649,8 @@ is where a real person walks into it.
     happens inside an organization with no obligation to tell you. That is an **information
     failure**, and none of those instincts touch it. Discipline is not a weaker version of the
     answer; it is the wrong category of answer. The fix is federation, time-bounded access, and
-    partner-side recertification — see *Why all of it is PHI*, and Acts 5.1, 5.7 and 8.3.
+    partner-side recertification — see *Why all of it is PHI* in
+    [`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md), and Acts 5.1, 5.7 and 8.3.
 
     **And then what?** The consequences deserve more room than a sidebar — they are
     **Interlude II**, below.
@@ -777,8 +658,37 @@ is where a real person walks into it.
     three different ways) means one human can silently create duplicate accounts, or two humans
     can collide. A control-matrix row, and a direct input to 5.4.
 - **3.3** **Applicability analysis** — which regimes actually bind Contoso, which we adopt
-  voluntarily, and why. **Includes the BAA *why*:** the mechanism by which HIPAA obligations flow
-  downhill to vendors and their subcontractors.
+  voluntarily, and why. **The research is already written**, in
+  [`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md); 3.3 is where we *sign* it. The
+  distinction matters: that doc assembles the evidence, this step records a decision Peter can
+  defend, with the required-versus-voluntary line drawn explicitly. Claiming compliance you do not
+  have is its own liability, and so is quietly adopting a control without saying it was optional.
+  - **Includes the BAA *why*:** the mechanism by which HIPAA obligations flow downhill to vendors
+    and their subcontractors. **This project never needs one** — synthetic data keeps us
+    permanently out of scope, which is the clearest demonstration of why that rule is load-bearing
+    beyond ethics. 🔍 **R3** is subject-matter research for 3.3 and 4.2, not an operational gate.
+  - **Names the FDA predicate rule, or rules it out.** Part 11 does not apply on its own terms —
+    **§ 11.1** reaches only records required by some other FDA regulation, which the *Scope and
+    Application* guidance calls a *predicate rule*. 3.3 either adopts one or states plainly that
+    none applies and Part 11 is therefore wholly voluntary for us. **Recommendation on the table:
+    21 CFR Part 606 § 606.160**, with a blood program added to the Contoso fiction, because it is
+    the strictest of the six candidates and needs no change to the care-delivery premise. The
+    alternative is **§ 312.62** as a trial site, which trades retention severity for the currency
+    of FDA's October 2024 clinical-investigations guidance. Constraint: **§ 607.65(f)** exempts
+    transfusion-only services, so the fiction must include collection or processing.
+  - 🏛 **The finding that makes this step cheap.** **§ 11.10(a)–(k) is predicate-independent** —
+    the control list does not vary by which regulation dragged you in. The predicate moves exactly
+    two dials: **which records are in scope**, and **how long the audit trail must survive**. So
+    3.3's choice does not reshape Acts 5–7; it sizes **6.3's retention policy** and nothing else.
+    A 10-year-plus floor under Part 606 against 2 years under Part 312.
+  - **Blocked on three 🔍 rows** before it can be signed: **R17** (the enforcement-discretion
+    language, verbatim, and whether the 2003 guidance still stands), **R18** (whether Part 606
+    recordkeeping binds a transfusion-only service independently of Part 607 registration), and
+    **R19** (CLIA as a second records regime if Contoso has a blood program).
+  - 📝 Post 4 gets its sharpest paragraph from here: three of the six predicates require the record
+    to **identify the person performing the work** — § 606.160(a)(1) and § 1271.270(a) say so in
+    the predicate itself, not by inference from ALCOA+. That is the actor column, mandated. It is
+    also exactly the field `referral-intake` fills with `FIRST_SUPERUSER`.
 - **3.4** **Control matrix.** One row per control, mapped to HIPAA §164.312, Part 11 §11.10 /
   §11.50 / §11.70 / §11.200 / §11.300, Annex 11 draft chapters, ALCOA+ letters, NIST 800-63B AAL.
   Status: met / partial / gap. **Stays live for the rest of the project** as the spine of every
@@ -1124,8 +1034,11 @@ first, and Act 0's verification criterion is that it closes at least one row.
 | **R12** | **Current inflation-adjusted HIPAA civil money penalty tiers.** Adjusted annually — never quote from memory | Interlude II §5 | eCFR / HHS |
 | **R13** | Real enforcement actions specifically about **access control, termination/deprovisioning, or audit trails** — not generic breaches. Hardest row in the queue, highest payoff | Interlude II §4, and it validates Acts 5–6 | FDA WL database, OCR actions |
 | **R14** | Typical CAP duration and what monitored reporting actually entails in practice | Interlude II §5 | OCR resolution agreements |
-| **R15** | The 18 Safe Harbor identifiers verbatim (§164.514(b)(2)), the bar on derived re-identification codes, and what Expert Determination (§164.514(b)(1)) actually requires and costs | *Why all of it is PHI*; Act 3.1; the obfuscation post | eCFR, HHS de-identification guidance |
+| **R15** | The 18 Safe Harbor identifiers verbatim (§164.514(b)(2)), the bar on derived re-identification codes, and what Expert Determination (§164.514(b)(1)) actually requires and costs | *Why all of it is PHI* in `docs/research/01-regulatory-landscape.md`; Act 3.1; the obfuscation post | eCFR, HHS de-identification guidance |
 | **R16** | Re-identification-by-linkage evidence. Sweeney's *Simple Demographics Often Identify People Uniquely* claims ~87% of the US population unique on {5-digit ZIP, gender, DOB}; Golle (2006) revised it to ~63% on 2000 census data. **Cite both and the dispute** — do not quote a single figure | The obfuscation post | Primary papers |
+| **R17** | *Part 11 Scope and Application* — the enforcement-discretion language **verbatim** (it covers validation, audit trail, record retention and record copying, the four Act 6 is built on), plus confirmation the 2003 guidance is unrevised | Act 3.3's required-vs-voluntary split; Act 6 scope | FDA guidance page |
+| **R18** | Whether **21 CFR Part 606 recordkeeping** binds a transfusion-only service independently of Part 607 registration. § 607.65(f) is a *registration* exemption; Part 606 applicability runs through its own scope provisions | Act 3.3; sizes the Contoso blood-program fiction | eCFR Part 606 scope, § 606.3 |
+| **R19** | If Contoso has a blood program, **CLIA (42 CFR Part 493)** layers a second records regime on Part 606. Scope and record requirements | Act 3.3; Act 3.4 matrix columns | eCFR 42 CFR 493; CMS |
 | **R9** | Standard audit procedure for termination sampling and access recertification — sample sizes, evidence accepted | Act 3.2, Act 8.3 | Audit guidance |
 | **R10** | Confirm Azure budgets alert but do not enforce, and identify what *does* hard-stop spend (if anything) | Act 1.1 — the whole cost strategy | Learn MCP |
 

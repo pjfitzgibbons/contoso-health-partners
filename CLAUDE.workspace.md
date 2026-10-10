@@ -53,8 +53,15 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
   - [~] `.claude/skills/` — **`wp-publish` written 2026-09-22**: Markdown in `blog/` is the
         source of truth, WordPress is a rendering target. The application password lives in
         `~/.netrc`, outside every repo by design. **← resume here** — still to write: deploy
-        runbook, control-matrix update, blog drafting.
-  - [ ] `.claude/agents/` — azure-architect, compliance-auditor, security-reviewer.
+        runbook, control-matrix update, blog drafting, `issue-triage` (sizing, the >5 split, the
+        sub-task body, labels, add-to-project — **waits for the project to exist**).
+  - [~] `.claude/agents/` — **three written 2026-10-10**: `security-officer` (the CSO; absorbs
+        the planned compliance-auditor and security-reviewer, so those two are dropped),
+        `implementer` (lead engineer), `graphic-designer`. All three carry the Acts 1–3
+        *naive-on-purpose* fence and the no-attribution rule, because a subagent does not inherit
+        a refusal — only the text it is given. **Still open:** `azure-architect`, kept separate
+        from `implementer` on purpose — deciding a topology and building it are different jobs
+        with different review standards.
   - [~] `.claude/rules/` — path-scoped, so each app's team culture loads only for its files.
         `blog-voice.md` (scoped to `blog/**`) written 2026-09-22; the per-app rules wait for the
         app repos to exist.
@@ -64,7 +71,16 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
 - [ ] **0.4** Install `az` + `bicep`. `dotnet` + a SQL Server client needed for Act 1.
       `psql` and `uv` deferred to Act 2.
       Present: `node` 21, `python3`, `docker`, `git` 2.39, **`gh` 2.100.0 (authenticated)**.
-- [ ] **0.5** Hub README for `contoso-health-partners` — deferred until Act 0 is otherwise done, so
+- [ ] **0.5** **GitHub tracking.** Acts become milestones, the 50 numbered `PLAN.md` items and
+      ~20 `.claude/TODO.md` defects become issues, Projects v2 carries the Gantt fields. Scheme in
+      `docs/adr/0001-github-tracking-and-gantt.md`, decided 2026-10-10. **Blocked twice:** the `gh`
+      token lacks the `project` scope (`gh auth refresh -s project`), and `pointsPerDay` is unset so
+      no chart can render. Fibonacci 1–13 where **8 and 13 are refusal codes, not sizes** — above 5
+      must be split into native sub-issues, named in the body. Only `Story Points` and `Depends On`
+      are hand-kept; baselines are computed and frozen per-Act at the ⏸ checkpoint. Nine OSS
+      trackers surveyed and rejected — **Huly is the named fallback, revisit at the Act 3
+      checkpoint.**
+- [ ] **0.6** Hub README for `contoso-health-partners` — deferred until Act 0 is otherwise done, so
       it can describe a finished workbench rather than a plan.
 
 Update this section at every ⏸ checkpoint. Keep it to a resume point — narrative, decisions and
