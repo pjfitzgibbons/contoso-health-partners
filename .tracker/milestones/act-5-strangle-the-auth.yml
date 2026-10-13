@@ -1,0 +1,4 @@
+id: act-5-strangle-the-auth
+title: "Act 5 — Strangle the auth"
+exit_criterion: "Exit: all three apps on the platform, no second door left open."
+order: 800

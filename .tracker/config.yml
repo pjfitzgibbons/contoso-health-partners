@@ -1,0 +1,6 @@
+points_per_week: 5
+project_start: 2026-10-12
+hours_per_point: 1.0
+repos:
+  contoso-health-partners: { path: ".", gh: "pjfitzgibbons/contoso-health-partners" }
+lanes: [docs, caretasks, patient-directory, referral-intake]

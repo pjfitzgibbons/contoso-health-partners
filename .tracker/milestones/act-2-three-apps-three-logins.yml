@@ -1,0 +1,4 @@
+id: act-2-three-apps-three-logins
+title: "Act 2 — Three apps, three logins"
+exit_criterion: "Building the mess faithfully. Exit: three divergent auth systems live."
+order: 400

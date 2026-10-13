@@ -1,0 +1,4 @@
+id: act-0-the-workbench
+title: "Act 0 — The workbench"
+exit_criterion: "No Azure. Exit: config reviewed, tooling installed, nothing in the cloud."
+order: 100
