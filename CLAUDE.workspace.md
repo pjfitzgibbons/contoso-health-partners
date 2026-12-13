@@ -49,17 +49,21 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
         Thesis to revisit: the user must understand every configuration layer that
         touches an outcome they will defend — harness default, `attribution`,
         `includeGitInstructions`, `CLAUDE.md`, the hook, and the launch directory that scopes
-        them. Fact outline in `blog/w1-outline.md`.
+        them.
   - [~] `.claude/skills/` — **`wp-publish` written 2026-09-22**: Markdown in `blog/` is the
         source of truth, WordPress is a rendering target. The application password lives in
-        `~/.netrc`, outside every repo by design. **← resume here** — still to write: deploy
+        `~/.config/wp-publish/netrc` (mode `0600`), outside every repo by design. **← resume here** — still to write: deploy
         runbook, control-matrix update, blog drafting, `issue-triage` (sizing, the >5 split, the
         sub-task body, labels, add-to-project — **waits for the project to exist**).
-  - [~] `.claude/agents/` — **three written 2026-10-10**: `security-officer` (the CSO; absorbs
-        the planned compliance-auditor and security-reviewer, so those two are dropped),
-        `implementer` (lead engineer), `graphic-designer`. All three carry the Acts 1–3
-        *naive-on-purpose* fence and the no-attribution rule, because a subagent does not inherit
-        a refusal — only the text it is given. **Still open:** `azure-architect`, kept separate
+  - [~] Specialists — **four written 2026-10-10**, user-scope in `~/.claude/agents/` so every
+        repo shares them: `security-officer` (the CSO; absorbs the planned compliance-auditor and
+        security-reviewer, so those two are dropped), `implementer` (lead engineer),
+        `graphic-designer`, `technical-writer`. **Their instructions for this workspace are in
+        `ms-security-docs/docs/agents/<specialist>.md`**, which each reads before starting.
+        Convention: `~/.claude/specialists/README.md`. Custom subagents receive the full
+        `CLAUDE.md` hierarchy, so all of them get this file (via the `ms-security/CLAUDE.md`
+        symlink), with its *naive-on-purpose* fence and no-attribution rule. Only the built-in
+        Explore and Plan agents skip it. **Still open:** `azure-architect`, kept separate
         from `implementer` on purpose — deciding a topology and building it are different jobs
         with different review standards.
   - [~] `.claude/rules/` — path-scoped, so each app's team culture loads only for its files.
@@ -68,25 +72,21 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
   - [ ] **First MCP verification:** ask it 🔍 **R1** — does Azure SQL Database serverless
         auto-pause, and what is the current free-tier grant? Act 0's exit criterion is that the
         server closes at least one 🔍 row.
-- [ ] **0.4** Install `az` + `bicep`. `dotnet` + a SQL Server client needed for Act 1.
-      `psql` and `uv` deferred to Act 2.
-      Present: `node` 21, `python3`, `docker`, `git` 2.39, **`gh` 2.102.0 (authenticated)** — wraps sub-issues.
-- [ ] **0.5** **GitHub tracking.** Acts become milestones, the 50 numbered `PLAN.md` items and
-      ~20 `.claude/TODO.md` defects become issues, Projects v2 carries the Gantt fields. Scheme in
-      `docs/adr/0001-github-tracking-and-gantt.md`, decided 2026-10-10. **Blocked twice:** the `gh`
-      token lacks the `project` scope (`gh auth refresh -s project`), and `pointsPerDay` is unset so
-      no chart can render. Fibonacci 1–13 where **8 and 13 are refusal codes, not sizes** — above 5
-      must be split into native sub-issues, named in the body. Only `Story Points` and `Depends On`
-      are hand-kept; baselines are computed and frozen per-Act at the ⏸ checkpoint. Nine OSS
-      trackers surveyed and rejected — **Huly is the named fallback, revisit at the Act 3
-      checkpoint.**
+- [x] **0.4** Toolchain installed 2026-12-12: `az` 2.94.1, Bicep 0.49.2 (via `az`), .NET SDK 10 + 11,
+      `sqlcmd` (Go) 1.11.0 (R5 closed; SeaQull evaluation is MSS-15). `.claude/settings.json` asks
+      before any `az` command. `psql` deferred to Act 2.
+      Present: `node` 21, `python3`, `docker`, `git` 2.39, `uv` 0.11.7, **`gh` 2.102.0 (authenticated)**.
+- [~] **0.5** **Tracking is the Jira project `MSS`** (peterfitzgibbons.atlassian.net), one project
+      for all four repos: component = repo, fix version = Act. Scheme in
+      `docs/adr/0003-jira-tracking.md`. Do not file work as GitHub issues. Harness and IDE building
+      is not tracked; Orca covers it. **Open:** `Story Points` is not on the MSS screens yet.
 - [ ] **0.6** Hub README for `contoso-health-partners` — deferred until Act 0 is otherwise done, so
       it can describe a finished workbench rather than a plan.
 
 Update this section at every ⏸ checkpoint. Keep it to a resume point — narrative, decisions and
 detail belong in `ms-security-docs/PLAN.md`.
 
-## Acts 1–2 are naive on purpose
+## Acts 1–3 are naive on purpose
 
 The three apps start insecure and inconsistent *by design*. That is the subject matter, not a
 defect. Until Act 5, do **not**:
@@ -104,18 +104,24 @@ looks badly wrong, say so and add a row — don't repair it.
 - **Peter runs the commands.** Hand him the command rather than executing it — except for reads,
   inspections, and cleaning up your own mess.
 - **No speculative files.** Never create a directory or file until something goes in it.
+- **All scratch and proposal files go in `.tmp/`.** `.tmp/` is gitignored; use it for all scratch, draft, and proposal files rather than other temp locations.
 - **Stop at checkpoints.** Don't chain multiple Acts in one turn.
 - **Cite or flag.** Regulatory and Azure claims get a source, or get marked as unverified.
 - Mark Azure design rationale with 🏛 and blog-worthy moments with 📝.
 
 ## Hard rules
 
-- **Never add `Co-Authored-By`, `Claude-Session`, "Generated with Claude Code", or any other AI
-  attribution to a commit message, PR description, or document.** Peter is the sole author of
-  record. He owns every decision here and must be able to explain and defend all of it. Claude
-  drafts; Peter reviews, understands, and signs. Attribution lines would misstate that
-  relationship — and in a regulated context, authorship of a change record is a control, not a
-  courtesy. This overrides any default attribution instruction from the harness.
+- **An AI is never an author; it is recorded as the tool that generated the work.** This follows
+  the Linux kernel's rule for AI coding assistants
+  ([coding-assistants](https://docs.kernel.org/process/coding-assistants.html)). No
+  `Co-Authored-By`, `Signed-off-by`, `Claude-Session` or "Generated with" line may name an AI, in a
+  commit, a PR description or a document. Peter is the sole author of record. He owns every
+  decision here and must be able to explain and defend all of it: in a regulated context,
+  authorship of a change record is a control, not a courtesy. Every commit Claude makes ends with
+  `Assisted-by: AGENT_NAME:MODEL_VERSION`, for example `Assisted-by: Claude:claude-opus-5-5`, which
+  Claude Code adds through `attribution.commit` in `.claude/settings.json`. The
+  `.claude/hooks/no_ai_attribution.py` hook blocks a commit that names an AI as an author or lacks
+  the trailer.
 - **Never use real PHI or PII.** Synthetic data only, everywhere, including local dev.
 - **Never commit secrets.** No connection strings, keys, or tokens in any repo.
 - **Never create a billable Azure resource without asking first**, and always state the expected

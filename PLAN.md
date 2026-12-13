@@ -271,7 +271,8 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     the file was saved — settings are live without restart, as hooks were.
     **Verified live:** `Read(./.env)` deny fires on the *path* — the file need not exist — and
     also blocked a **Bash** command that would have written `.env`. `git push --dry-run` denied.
-    **Deferred:** `ask: Bash(az …)` for the billable-resource rule → 0.4, when `az` exists.
+    `ask: Bash(az:*)` backs the billable-resource rule: every `az` command Claude runs asks
+    Peter first, read-only ones included.
     `env` absent on purpose; this repo needs none.
     **Limitation:** permission globs have no negation, so `.gitignore`'s `.env.*` minus
     `.env.example` cannot be expressed. Denied `.env` and `.env.local` by name here; the app
@@ -284,11 +285,13 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
   - `.claude/agents/` — subagents (azure-architect, compliance-auditor, security-reviewer).
   - `.claude/rules/` — path-scoped conventions, so each app's team culture loads only for its files.
   - 🏛 How config resolves, and the decision rule for MCP vs skill vs subagent vs rule vs command.
-- **0.4** Local toolchain. Present: `node` 21, `python3`, `docker`, `git` 2.39.
-  **Needed for Act 1:** `az` (+ `bicep`), `dotnet`, and a SQL Server client (🔍 **R5** — Azure Data
-  Studio is retired; confirm the current recommendation is the VS Code MSSQL extension).
-  ✅ **`gh` 2.100.0 installed and authenticated 2026-09-11** — pulled forward from Act 8 to create
-  the hub repo. **Deferred:** `psql` and `uv` to Act 2.
+- **0.4** ✅ Local toolchain. Present: `node` 21, `python3`, `docker`, `git` 2.39, `uv` 0.11.7
+  (a dependency of the `wp-publish` skill), `gh` 2.100.0 (authenticated; pulled forward from Act 8
+  to create the hub repo).
+  **For Act 1:** Azure CLI 2.94.1 (Homebrew cask), Bicep CLI 0.49.2 (managed by `az`, not on
+  `PATH`), .NET SDKs 10.0.405 and 11.0.101 (no `global.json`, so `dotnet` picks 11; the
+  `patient-directory` scaffold pins its SDK), and `sqlcmd` (Go) 1.11.0 as the SQL Server client
+  (✅ **R5**). **Deferred:** `psql` to Act 2.
 
 **📝 Workbench track, Post W1:** *Blocking AI Attribution in Git Commits.* Drafted 2026-09-12 at
 `blog/w1-blocking-ai-attribution-in-git-commits.md` — Peter's call the same day: the attribution hook
@@ -302,7 +305,7 @@ independent of the security-architecture thread — see Editorial rule 1.
 
 ---
 
-### Interlude — The framework with no instructions *(no code, no cloud)*
+### Interlude 1 — The framework with no instructions *(no code, no cloud)*
 
 Publishes second, immediately after Post W1 and before Act 1. Costs nothing to write — the
 research is already done, in [`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md) — and it motivates everything that
@@ -681,10 +684,10 @@ is where a real person walks into it.
     two dials: **which records are in scope**, and **how long the audit trail must survive**. So
     3.3's choice does not reshape Acts 5–7; it sizes **6.3's retention policy** and nothing else.
     A 10-year-plus floor under Part 606 against 2 years under Part 312.
-  - **Blocked on three 🔍 rows** before it can be signed: **R17** (the enforcement-discretion
-    language, verbatim, and whether the 2003 guidance still stands), **R18** (whether Part 606
+  - **Blocked on three 🔍 rows** before it can be signed: **R23** (the enforcement-discretion
+    language, verbatim, and whether the 2003 guidance still stands), **R24** (whether Part 606
     recordkeeping binds a transfusion-only service independently of Part 607 registration), and
-    **R19** (CLIA as a second records regime if Contoso has a blood program).
+    **R25** (CLIA as a second records regime if Contoso has a blood program).
   - 📝 Post 4 gets its sharpest paragraph from here: three of the six predicates require the record
     to **identify the person performing the work** — § 606.160(a)(1) and § 1271.270(a) say so in
     the predicate itself, not by inference from ALCOA+. That is the actor column, mandated. It is
@@ -1026,7 +1029,7 @@ first, and Act 0's verification criterion is that it closes at least one row.
 | **R2** | Azure Database for PostgreSQL Flexible Server stop/start window | Act 1.1, Act 2 cost model | Learn MCP |
 | **R3** | Microsoft BAA coverage and the in-scope Azure service list | Act 3.3, Act 4.2, and service selection in Acts 6–7. **Not a gate on Act 1** — synthetic data means no BAA is ever required here | Learn MCP |
 | **R4** | Azure platform-level DDoS protection (always-on, free?) vs DDoS Protection Network tier pricing | Act 1.7, Act 7.3 | Learn MCP |
-| **R5** | Current recommended SQL Server client tooling now that Azure Data Studio is retired | Act 0.4 | Learn MCP |
+| **R5** | Current recommended SQL Server client tooling now that Azure Data Studio is retired | Act 0.4 | ✅ Closed by Learn MCP. Azure Data Studio retired 2026-02-28; Microsoft's replacement is VS Code with the MSSQL extension ([ADS retirement](https://learn.microsoft.com/sql/tools/whats-happening-azure-data-studio?view=sql-server-ver17#replacement-options)). This project does not use VS Code, so the client is `sqlcmd` (Go), installed with `brew install sqlcmd` ([install](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-download-install?view=sql-server-ver17#download-and-install-sqlcmd-go)). The Orca plugin SeaQull, which signs in with Entra ID, is evaluated in MSS-15 |
 | **R6** | Auth0 dev-tenant email sending limits; log retention by plan | Act 5.4 test identities, Act 6.2 export design | Vendor docs, at 4.3 |
 | **R7** | Compliance-vendor characterizations — who sells what, accurately | Interlude post (Editorial rule 4) | Vendor sites, analyst coverage |
 | **R8** | The escalation ladder per regulator: FDA 483 → Warning Letter → consent decree; OCR complaint → CMP or Resolution Agreement; EU GMP deficiency grading. What triggers each rung, expected response, timelines | Interlude II §2 | FDA, HHS/OCR, EMA |
@@ -1036,9 +1039,9 @@ first, and Act 0's verification criterion is that it closes at least one row.
 | **R14** | Typical CAP duration and what monitored reporting actually entails in practice | Interlude II §5 | OCR resolution agreements |
 | **R15** | The 18 Safe Harbor identifiers verbatim (§164.514(b)(2)), the bar on derived re-identification codes, and what Expert Determination (§164.514(b)(1)) actually requires and costs | *Why all of it is PHI* in `docs/research/01-regulatory-landscape.md`; Act 3.1; the obfuscation post | eCFR, HHS de-identification guidance |
 | **R16** | Re-identification-by-linkage evidence. Sweeney's *Simple Demographics Often Identify People Uniquely* claims ~87% of the US population unique on {5-digit ZIP, gender, DOB}; Golle (2006) revised it to ~63% on 2000 census data. **Cite both and the dispute** — do not quote a single figure | The obfuscation post | Primary papers |
-| **R17** | *Part 11 Scope and Application* — the enforcement-discretion language **verbatim** (it covers validation, audit trail, record retention and record copying, the four Act 6 is built on), plus confirmation the 2003 guidance is unrevised | Act 3.3's required-vs-voluntary split; Act 6 scope | FDA guidance page |
-| **R18** | Whether **21 CFR Part 606 recordkeeping** binds a transfusion-only service independently of Part 607 registration. § 607.65(f) is a *registration* exemption; Part 606 applicability runs through its own scope provisions | Act 3.3; sizes the Contoso blood-program fiction | eCFR Part 606 scope, § 606.3 |
-| **R19** | If Contoso has a blood program, **CLIA (42 CFR Part 493)** layers a second records regime on Part 606. Scope and record requirements | Act 3.3; Act 3.4 matrix columns | eCFR 42 CFR 493; CMS |
+| **R23** | *Part 11 Scope and Application* — the enforcement-discretion language **verbatim** (it covers validation, audit trail, record retention and record copying, the four Act 6 is built on), plus confirmation the 2003 guidance is unrevised | Act 3.3's required-vs-voluntary split; Act 6 scope | FDA guidance page |
+| **R24** | Whether **21 CFR Part 606 recordkeeping** binds a transfusion-only service independently of Part 607 registration. § 607.65(f) is a *registration* exemption; Part 606 applicability runs through its own scope provisions | Act 3.3; sizes the Contoso blood-program fiction | eCFR Part 606 scope, § 606.3 |
+| **R25** | If Contoso has a blood program, **CLIA (42 CFR Part 493)** layers a second records regime on Part 606. Scope and record requirements | Act 3.3; Act 3.4 matrix columns | eCFR 42 CFR 493; CMS |
 | **R9** | Standard audit procedure for termination sampling and access recertification — sample sizes, evidence accepted | Act 3.2, Act 8.3 | Audit guidance |
 | **R10** | Confirm Azure budgets alert but do not enforce, and identify what *does* hard-stop spend (if anything) | Act 1.1 — the whole cost strategy | Learn MCP |
 

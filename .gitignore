@@ -51,3 +51,4 @@ __pycache__/
 # is not ours to redistribute from a public repo.
 .tmp/
 __pycache__/
+.claude/worktrees/

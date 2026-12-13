@@ -1,6 +1,6 @@
 # ADR 0001 — GitHub issues, milestones, and Gantt rendering
 
-**Status:** accepted 2026-10-10 · **Supersedes:** the checkbox lists in `PLAN.md` and
+**Status:** superseded by [ADR 0003](0003-jira-tracking.md) · **Supersedes:** the checkbox lists in `PLAN.md` and
 `.claude/TODO.md` as the working tracker
 
 ## Context
@@ -479,7 +479,7 @@ These matter more here than the table does:
 ### Revisit trigger
 
 ⚠️ **Amended 2026-10-10 — the Huly fallback is void.** A fuller survey
-([`docs/research/03-tracking-options-matrix.md`](../research/03-tracking-options-matrix.md)) found
+([`gh-lanes/docs/alternatives-survey.md`](https://github.com/pjfitzgibbons/gh-lanes/blob/main/docs/alternatives-survey.md)) found
 `hcengineering/platform` **frozen** and Huly's hosted service **discontinued**; the active fork has
 no releases. The replacement candidates are **Backlog.md** (markdown in the repo — satisfies the
 evidence and credential constraints natively, but has no estimate field) and **Redmine** (native

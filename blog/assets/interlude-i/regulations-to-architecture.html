@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regulations to Architecture</title>
+<style>
+:root {
+  --bg: #f6f4ee;
+  --card: #ffffff;
+  --ink: #1c2229;
+  --muted: #69707a;
+  --rule: #ddd8cb;
+  --law: #2459b3;
+  --draft: #b4701a;
+  --guide: #2c7a55;
+  --lit: #fff3c4;
+  --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+
+#stage { position: relative; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+/* caption band */
+#band { display: grid; grid-template-columns: 300px 1fr 360px; gap: 28px; padding: 16px 28px 12px;
+  background: var(--bg); min-height: 150px; }
+#band h1 { font-family: var(--serif); font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+#band .sub { font-size: 13.5px; color: var(--muted); line-height: 1.45; margin: 0; }
+#cap .kicker { font-size: 13.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+#cap h2 { font-family: var(--serif); font-size: 19px; margin: 0 0 6px; font-weight: 600; }
+#cap p { margin: 0 0 4px; font-size: 14.5px; line-height: 1.5; max-width: 78ch; }
+#cap .meta { color: var(--muted); font-size: 13.5px; }
+#cap b.says, #cap b.silent { font-size: 13.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-right: 4px; }
+#cap { transition: opacity .25s; }
+#controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.toggle { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--card); }
+.toggle button { font: inherit; font-size: 13.5px; border: 0; background: #e6e3dc; padding: 7px 12px; cursor: pointer; color: var(--muted); }
+.toggle button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; }
+.toggle button:focus-visible { outline: 2px solid var(--law); outline-offset: -2px; }
+.legend { display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+.progress { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
+.progress button { font: inherit; border: 1px solid var(--rule); background: var(--card); border-radius: 6px; width: 30px; height: 26px; cursor: pointer; color: var(--ink); }
+.progress button:disabled { opacity: .35; cursor: default; }
+#bar { display: flex; gap: 2px; padding: 0 28px; height: 14px; align-items: center; border-bottom: 1px solid var(--rule); background: var(--bg); }
+#bar button { flex: 1; height: 14px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
+#bar button::after { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 4px; border-radius: 2px; background: var(--rule); transition: background .2s, top .2s, height .2s; }
+#bar button.done::after { background: #9aa1aa; }
+#bar button.now::after { background: var(--ink); top: 3px; height: 8px; }
+#bar button:focus-visible { outline: 2px solid var(--law); }
+
+/* graph */
+#view { position: relative; flex: 1; overflow: hidden; }
+#inner { position: absolute; top: 12px; width: 1400px; display: grid; grid-template-columns: 740px 190px 470px; transform-origin: top left; }
+#edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.colhead { font-size: 13.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+
+.reg { display: grid; grid-template-columns: 150px 1fr; gap: 10px; margin-bottom: 6px; border-left: 3px solid var(--c); padding-left: 10px; }
+.reg header { font-weight: 650; font-size: 13.5px; line-height: 1.4; padding-top: 2px; transition: opacity .3s; cursor: help; }
+.cat-law { --c: var(--law); } .cat-draft { --c: var(--draft); } .cat-guide { --c: var(--guide); }
+.para { font-family: var(--serif); font-size: 14px; line-height: 1.4; padding: 1px 6px; margin: 0 -6px; border-radius: 4px; transition: opacity .3s, background .3s;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: help; }
+.pcite { font-family: var(--sans); font-size: 13.5px; font-weight: 600; color: var(--c); margin-right: 2px; }
+.pt { border-bottom: 1.5px dotted var(--c); border-radius: 2px; transition: background .3s; }
+
+.grp { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.arch { background: var(--card); border: 1px solid var(--rule); border-radius: 7px; padding: 5px 10px; margin-bottom: 6px; transition: opacity .3s, border-color .3s, box-shadow .3s; cursor: help; }
+.arch .aref { font-size: 13.5px; font-weight: 650; color: var(--muted); margin-right: 6px; }
+.arch .atitle { font-size: 15px; font-weight: 600; }
+/* #right stretches to the regulations column's height; each group grows by its card count so spacing stays even */
+#right { display: flex; flex-direction: column; }
+.archgrp { display: flex; flex-direction: column; justify-content: space-between; flex: var(--n) 1 0; }
+.archgrp + .archgrp { margin-top: 18px; }
+#stage.walk-arch .arch, #stage.walk-reg .para, #stage.walk-reg .pt { cursor: pointer; }
+#stage.walk-arch .arch:hover { border-color: var(--muted); }
+#stage.walk-reg .para:hover { background: #ece8de; }
+.archgrp .arch { margin-bottom: 0; }
+#tip { position: fixed; z-index: 10; max-width: 340px; background: #fffdf8; color: #3a414a; font-size: 13.5px; line-height: 1.45;
+  padding: 8px 11px; border: 1px solid #cbc3b1; border-radius: 6px; box-shadow: 0 2px 8px rgba(60,50,30,.08); pointer-events: none; }
+#tip b { color: var(--ink); }
+#tip .dim { color: var(--muted); }
+
+.edge { fill: none; stroke: var(--c); stroke-width: 1.6; opacity: 0; transition: opacity .35s; }
+.edge.pt-edge { stroke-width: 1.1; stroke-dasharray: 4 3; }
+.port { fill: var(--c); opacity: 0; transition: opacity .35s; }
+
+/* focus states */
+#stage.focus .para:not(.lit):not(.ctx),
+#stage.focus .reg header:not(.ctx),
+#stage.focus .arch:not(.lit) { opacity: .22; }
+#stage.focus .para.ctx { opacity: .75; }
+#stage.focus .para.lit { background: var(--lit); }
+#stage.focus .pt.lit { background: var(--lit); box-shadow: 0 0 0 2px var(--lit); }
+#stage.focus .arch.lit { border-color: var(--ink); box-shadow: 0 2px 10px rgba(28,34,41,.12); }
+.edge.lit, .port.lit { opacity: .95; }
+#stage.all .edge { opacity: .4; }
+#stage.all .edge.pt-edge { opacity: .3; }
+#stage.all .port { opacity: .6; }
+
+#hint { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 13.5px; color: var(--muted);
+  background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 4px 12px; transition: opacity .3s; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage">
+    <div id="band">
+      <div>
+        <h1>No clause names an architecture</h1>
+        <p class="sub">Interlude I · Left: what the regulations say, clause by clause. Dotted phrases are points inside a clause that lead somewhere else. Hover any item for its full text. Right: the auth-event design from PLAN.md Acts 5–6.</p>
+      </div>
+      <div id="cap" aria-live="polite"></div>
+      <div id="controls">
+        <div class="toggle" role="group" aria-label="Walk through">
+          <button data-mode="reg" aria-pressed="false">Walk the regulations</button>
+          <button data-mode="arch" aria-pressed="true">Walk the architecture</button>
+        </div>
+        <div class="legend">
+          <span style="--c: var(--law)">In force (or adopted to the strictest bar)</span>
+          <span style="--c: var(--draft)">Proposed or draft</span>
+          <span style="--c: var(--guide)">Guidance and standards, not law</span>
+        </div>
+        <div class="progress"><button id="prev" aria-label="Previous step">↑</button><span id="progress"></span><button id="next" aria-label="Next step">↓</button></div>
+      </div>
+    </div>
+    <nav id="bar" aria-label="Steps"></nav>
+    <div id="view">
+      <div id="inner">
+        <div id="left"><p class="colhead">The regulations — what</p></div>
+        <div></div>
+        <div id="right"><p class="colhead">The architecture — how</p></div>
+        <svg id="edges"></svg>
+      </div>
+      <div id="tip" hidden></div>
+      <div id="hint">Scroll, swipe or press ↓ to step through</div>
+    </div>
+</div>
+
+<script>
+// Clause text paraphrases docs/research/01-regulatory-landscape.md and PLAN.md; “quoted” phrases are quoted there.
+// pts[i] = the architecture ids the i-th [[phrase]] in text leads to.
+const REGS = [
+  { id: 'hsr', name: 'HIPAA Security Rule', short: 'HIPAA Security', cite: '45 CFR 164 Subpart C', status: 'In force', cat: 'law', paras: [
+    { id: 'hsr-b', cite: '§164.312(b)', text: 'Audit controls that “[[record]] and [[examine]] activity”.',
+      full: 'Audit controls: mechanisms that “record and examine activity” in systems holding ePHI.',
+      links: ['acc'], pts: [['chg', 'acc', 'idp'], ['mon', 'rev']],
+      silent: 'What to log, at what granularity, or for how long.' },
+    { id: 'hsr-a', cite: '§164.312(a)', text: 'Access control, with [[unique user identification]] and [[automatic logoff]].',
+      links: ['rebac'], pts: [['actor', 'fed'], ['ses']],
+      silent: 'How a user’s identity reaches the record; what “automatic” means in minutes.' },
+    { id: 'hsr-c', cite: '§164.312', text: 'Integrity of electronic PHI.', links: ['chain'], pts: [],
+      silent: 'The mechanism.' },
+  ]},
+  { id: 'hpr', name: 'HIPAA Privacy Rule', short: 'HIPAA Privacy', cite: '45 CFR 164 Subpart E', status: 'In force', cat: 'law', paras: [
+    { id: 'hpr-mn', cite: 'Minimum necessary', text: 'Use and disclose only the [[minimum necessary]] PHI.',
+      links: ['rebac'], pts: [['acc']],
+      silent: 'That “minimum necessary” is an authorization-model problem, not a UI one.' },
+  ]},
+  { id: 'nprm', name: 'HIPAA Security Rule NPRM', short: 'HIPAA NPRM', cite: 'published 2025-01-06', status: 'Proposed, not final', cat: 'draft', paras: [
+    { id: 'nprm-mfa', cite: 'Proposed', text: 'Would make [[MFA mandatory]], removing “addressable”.', links: [], pts: [['mfa']],
+      silent: 'Which factors, for which population. And it is not yet law.' },
+  ]},
+  { id: 'hitech', name: 'HITECH', short: 'HITECH', cite: 'business associates', status: 'In force', cat: 'law', paras: [
+    { id: 'hitech-ba', cite: 'BA liability', text: 'Obligations flow to every [[vendor that touches PHI]].',
+      full: 'Business-associate liability: obligations flow downhill to every vendor that touches PHI, under a BAA.',
+      links: ['nophi'], pts: [['idp', 'worm']],
+      silent: 'Which design keeps a vendor out of scope.' },
+  ]},
+  { id: 'p11', name: '21 CFR Part 11', short: '21 CFR Part 11', cite: '§11.10 closed systems', status: 'Adopted; applicability in Act 3.3', cat: 'law', paras: [
+    { id: 'p11-e', cite: '§11.10(e)', text: '[[Secure]], [[computer-generated]], [[time-stamped]] trails of [[operator actions]] that “[[not obscure]]” prior entries, [[kept as long as the record]].',
+      full: 'Secure, computer-generated, time-stamped audit trails of operator entries and actions; changes must “not obscure previously recorded information”; the trail is retained as long as the record.',
+      links: ['chg'], pts: [['chain'], ['chg', 'acc'], ['chg'], ['actor'], ['chain', 'chg'], ['worm']],
+      silent: 'Three adjectives, no schema.' },
+    { id: 'p11-b', cite: '§11.10(b)', text: 'Accurate, complete copies in human-readable and electronic form.', links: ['exp'], pts: [],
+      silent: 'Format, or how a copy is produced.' },
+    { id: 'p11-c', cite: '§11.10(c)', text: 'Protection of records, and [[ready retrieval]], throughout the retention period.',
+      links: ['worm'], pts: [['exp']], silent: 'Storage technology.' },
+    { id: 'p11-d', cite: '§11.10(d)', text: 'Limiting system access to authorized individuals.', links: ['fed', 'mfa'], pts: [],
+      silent: 'How to identify partner staff you do not employ.' },
+    { id: 'p11-f', cite: '§11.10(f)', text: 'Operational system checks enforcing permitted sequencing.', links: ['chg'], pts: [],
+      silent: 'What a “step” is in this domain.' },
+    { id: 'p11-g', cite: '§11.10(g)', text: 'Authority checks: who may use, sign, [[alter]], or perform the operation.',
+      links: ['rebac'], pts: [['chg']], silent: 'The authorization model.' },
+    { id: 'p11-k', cite: '§11.10(k)', text: 'Controls over systems documentation, with its own time-sequenced change trail.',
+      links: ['tac'], pts: [], silent: 'That an identity provider’s configuration is systems documentation.' },
+    { id: 'p11-300', cite: '§11.300', text: 'Controls for [[identification codes]] and [[passwords]].',
+      links: [], pts: [['ses'], ['mfa']], silent: 'Timeout values; which factors.' },
+  ]},
+  { id: 'fdaqa', name: 'FDA Q&A guidance', short: 'FDA Q&A', cite: '2018 CGMP Q&A · 2024 Part 11 Q&A, Q12', status: 'Guidance', cat: 'guide', paras: [
+    { id: 'fdaqa-f', cite: 'Field list', text: 'Fields: who, what, when, old and new value, [[reason for the change]].',
+      full: 'The audit trail holds who, what, when, old value, new value — and the reason for the change.',
+      links: ['chg'], pts: [['chg']], silent: 'Where the trail lives, or how it is protected.' },
+  ]},
+  { id: 'pred', name: 'Predicate rules', short: 'Predicate rules', cite: '21 CFR 606.160 · 1271.270', status: 'In force; 606 is the anchor', cat: 'law', paras: [
+    { id: 'pred-a', cite: '§606.160(a)(1)', text: '“[[All steps can be clearly traced]]”, [[identifying the person performing the work]].',
+      full: 'Records so “all steps can be clearly traced”, identifying the person performing the work — “a complete history of the work performed”.',
+      links: ['chg'], pts: [['chg', 'acc'], ['actor']],
+      silent: 'Storage design — yet this is the most prescriptive text in the whole stack.' },
+    { id: 'pred-d', cite: '§606.160(d)', text: 'Retention [[≥10 years]]; indefinite with no expiration date.', links: [], pts: [['worm']],
+      silent: 'How the records are kept immutable for that long.' },
+    { id: 'pred-bk', cite: '§1271.270(c)', text: 'Electronic records must be backed up.', links: ['worm'], pts: [],
+      silent: 'How, or how often.' },
+  ]},
+  { id: 'a11', name: 'EU GMP Annex 11', short: 'EU GMP Annex 11', cite: 'draft revision 2025-07-07', status: 'Draft', cat: 'draft', paras: [
+    { id: 'a11-at', cite: 'Audit trails', text: 'About ten subsections on audit trails.', links: ['chg', 'chain'], pts: [],
+      silent: 'Ten subsections of the same adjectival shape.' },
+    { id: 'a11-rv', cite: 'Review', text: 'Periodic [[review]] of the audit trail, not merely capture.', links: ['rev'], pts: [['mon']],
+      silent: 'Cadence, reviewer, and what evidence proves a review happened.' },
+    { id: 'a11-iam', cite: 'IAM chapter', text: 'A new [[identity]]-and-[[access]]-management chapter.', links: ['tac'], pts: [['fed'], ['mfa']],
+      silent: 'Any particular identity provider or topology.' },
+    { id: 'a11-cl', cite: 'Cloud', text: '[[Cloud services]] explicitly in scope, with [[supplier]] obligations.', links: [], pts: [['idp', 'worm'], ['nophi']],
+      silent: 'What may live with which supplier.' },
+  ]},
+  { id: 'alcoa', name: 'ALCOA+', short: 'ALCOA+', cite: 'data-integrity principles', status: 'Guidance, universally expected', cat: 'guide', paras: [
+    { id: 'alcoa-p', cite: 'Nine words', text: '[[Attributable]], [[Legible]], [[Contemporaneous]], [[Original]], [[Accurate]], plus [[Complete]], [[Consistent]], [[Enduring]], [[Available]].',
+      links: ['chg'], pts: [['actor'], ['exp'], ['chg'], ['chain'], ['chain'], ['acc'], ['chain'], ['worm'], ['exp']],
+      silent: 'Nine adjectives.' },
+  ]},
+  { id: 'nist', name: 'NIST SP 800-63B', short: 'NIST 800-63B', cite: 'authenticator assurance', status: 'Standard, not law', cat: 'guide', paras: [
+    { id: 'nist-aal', cite: 'AALs', text: 'Authenticator assurance levels: what “MFA” concretely means.', links: ['mfa'], pts: [],
+      silent: 'It is not law, and it covers only authenticators.' },
+  ]},
+  { id: 'stig', name: 'DISA Azure SQL STIG', short: 'DISA STIG', cite: 'V-255304', status: 'Standard', cat: 'guide', paras: [
+    { id: 'stig-v', cite: 'V-255304', text: 'The database must know the end user behind a request.', links: ['actor'], pts: [],
+      silent: 'The mechanism for each database (still 🔍 in PLAN 6.0).' },
+  ]},
+];
+
+const ARCH = [
+  { grp: 'Who acts — identity and access (Act 5)', items: [
+    { id: 'fed', ref: '5.1', title: 'Federation for partner staff',
+      body: 'Partners sign in at their own IdP; organizations split the two populations.',
+      derive: '§11.10(d) limits access to authorized individuals, HIPAA wants unique user IDs, the Annex 11 draft adds an IAM chapter. None mentions partners. Partner offboarding happens where no process reaches; only federation does.' },
+    { id: 'mfa', ref: '5.7', title: 'MFA by population, step-up before PHI',
+      body: 'Internal and partner staff get different postures.',
+      derive: 'The NPRM would mandate MFA (proposed, not final). NIST 800-63B says what MFA means but is not law. §11.10(d) and §11.300 say limit and control access. Splitting by population and stepping up before PHI is our derivation.' },
+    { id: 'ses', ref: '5.7', title: 'Idle and absolute session timeouts',
+      body: 'Automatic logoff, with values we choose.',
+      derive: 'HIPAA names automatic logoff; Part 11 §11.300 governs identification codes. Neither gives a number. Both timeouts, and their values, are ours to choose and defend.' },
+    { id: 'rebac', ref: '5.8', title: 'Relationship-based authorization',
+      body: '“Which clinician may see which patient” — a per-row question.',
+      derive: 'Minimum necessary, §11.10(g) authority checks and HIPAA access control all name the outcome. The answer differs per row, so role-based access cannot give it. Choosing ReBAC is interpretation.' },
+    { id: 'tac', ref: '5.2', title: 'Tenant-as-code',
+      body: 'IdP configuration lives in the repo; drift is a diff.',
+      derive: '§11.10(k) wants controlled systems documentation with its own change trail; the Annex 11 draft adds IAM. Reading the IdP’s configuration as systems documentation lets one mechanism meet both.' },
+    { id: 'nophi', ref: 'Plan', title: 'PHI kept out of the identity provider',
+      body: 'The IdP holds identifiers and authorization facts only.',
+      derive: 'HITECH makes a PHI-holding vendor a business associate; the Annex 11 draft puts cloud suppliers in scope. Neither says where the boundary goes. Keeping PHI out of the IdP shrinks both obligations.' },
+  ]},
+  { grp: 'What is recorded — the audit-event trail (Act 6)', items: [
+    { id: 'actor', ref: '6.0', title: 'End-user identity carried to the database',
+      body: 'The app sets the user per request (SESSION_CONTEXT, SET LOCAL).',
+      derive: 'Part 11 says “operator”, ALCOA+ says Attributable, §606.160 says identify the person, HIPAA says unique user ID. Add the fact none of them mentions — every database mechanism records the service account — and this design follows.' },
+    { id: 'chg', ref: '6.1', title: 'Change trail',
+      body: 'Who / what / when / old → new / reason, written by the app.',
+      derive: '§11.10(e) says the trail exists and keeps prior values; FDA’s Q&A supplies the fields; §606.160 asks for traceable steps; ALCOA+ says Contemporaneous. The schema is our synthesis of all four.' },
+    { id: 'chain', ref: '6.1', title: 'Append-only and hash-chained',
+      body: 'Ledger tables as the integrity layer, not the trail.',
+      derive: '“Secure”, “not obscure”, Original, Accurate, Consistent, integrity. Nobody says hash chain. Ledger tables prove rows were not altered, but they record the database login and have no reason field, so they sit underneath the trail.' },
+    { id: 'acc', ref: '6.1b', title: 'Access trail',
+      body: 'Who viewed which patient’s classified fields, written by the app.',
+      derive: 'Part 11 reaches create, modify and delete. HIPAA’s “record and examine activity” includes reads; minimum necessary and ALCOA+ Complete scope them. No trigger fires on SELECT, so the application writes this one.' },
+    { id: 'idp', ref: '6.2', title: 'IdP log streams → Event Hub → Log Analytics',
+      body: 'Sign-in events kept in our own store.',
+      derive: 'HIPAA’s “record” covers sign-ins too; HITECH and the Annex 11 draft make every cloud vendor in the path an obligation. Exporting rather than trusting the vendor’s window (🔍 R6) is our reading.' },
+    { id: 'worm', ref: '6.3', title: 'Immutable retention (WORM)',
+      body: 'Blob immutability, sized by the predicate rule.',
+      derive: '§11.10(e) ties the trail’s life to the record’s; §606.160(d) sets ≥10 years; §11.10(c) wants protection throughout; §1271.270(c) wants backups; ALCOA+ says Enduring. None says WORM.' },
+    { id: 'exp', ref: '6.3', title: 'Export path',
+      body: 'Human-readable and electronic copies on demand.',
+      derive: '§11.10(b) wants both forms of copy, §11.10(c) wants ready retrieval, ALCOA+ adds Legible and Available. The export path is where those four meet.' },
+    { id: 'mon', ref: '6.4', title: 'Monitoring and alerting',
+      body: 'KQL, workbooks, alerts; Sentinel as the open SIEM question.',
+      derive: 'HIPAA’s “examine” and Annex 11’s review both need something to look at. Neither names a tool, a query or a threshold.' },
+    { id: 'rev', ref: '6.6', title: 'Audit-trail review, with evidence',
+      body: 'An unread log is a finding.',
+      derive: 'HIPAA says examine; the Annex 11 draft says review periodically. Neither says who reviews, how often, or what proves it happened. That process is ours to design.' },
+  ]},
+];
+
+const $ = (s, r = document) => r.querySelector(s);
+const make = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
+const phrasesOf = text => [...text.matchAll(/\[\[(.+?)\]\]/g)].map(m => m[1]);
+const stripMarks = text => text.replace(/\[\[(.+?)\]\]/g, '$1');
+
+const nodes = {};
+const edges = [];
+
+function buildLeft() {
+  const left = $('#left');
+  for (const r of REGS) {
+    const sec = make('section', 'reg cat-' + r.cat, `<header>${r.short}</header>`);
+    sec.firstChild.dataset.tip = `<b>${r.name}</b><br>${r.cite}<br><span class="dim">${r.status}</span>`;
+    const body = make('div');
+    sec.append(body);
+    for (const p of r.paras) {
+      p.full ??= stripMarks(p.text);
+      const phrases = phrasesOf(p.text);
+      console.assert(phrases.length === p.pts.length, `${p.id}: ${phrases.length} phrases, ${p.pts.length} point lists`);
+      let i = 0;
+      const html = p.text.replace(/\[\[(.+?)\]\]/g, (_, t) => `<span class="pt" id="${p.id}-${i++}">${t}</span>`);
+      const d = make('div', 'para', `<span class="pcite">${p.cite}</span> <span class="ptext">${html}</span>`);
+      d.id = p.id;
+      d.dataset.tip = `<b>${r.name} ${p.cite}</b><br>${p.full}<br><span class="dim">Silent on: ${p.silent}</span>`;
+      body.append(d);
+      nodes[p.id] = { id: p.id, el: d, kind: 'para', reg: r, para: p, links: p.links, label: p.cite };
+      p.pts.forEach((links, j) => {
+        const chip = d.querySelector(`[id="${p.id}-${j}"]`);
+        nodes[`${p.id}-${j}`] = { id: `${p.id}-${j}`, el: chip, kind: 'pt', reg: r, para: p, links, label: phrases[j] };
+        chip.dataset.tip = `<b>“${phrases[j]}”</b> <span class="dim">in ${r.name} ${p.cite}</span>`;
+      });
+    }
+    left.append(sec);
+  }
+}
+
+function buildRight() {
+  const right = $('#right');
+  for (const g of ARCH) {
+    const box = make('div', 'archgrp', `<p class="grp">${g.grp}</p>`);
+    box.style.setProperty('--n', g.items.length);
+    for (const a of g.items) {
+      const d = make('div', 'arch', `<span class="aref">${a.ref}</span><span class="atitle">${a.title}</span>`);
+      d.dataset.tip = `<b>${a.ref} ${a.title}</b><br>${a.body}`;
+      box.append(d);
+      d.id = a.id;
+      nodes[a.id] = { id: a.id, el: d, kind: 'arch', arch: a, label: `${a.ref} ${a.title}` };
+    }
+    right.append(box);
+  }
+}
+
+function buildEdges() {
+  for (const n of Object.values(nodes)) if (n.kind === 'pt') n.el.dataset.tip += `<br>→ ${n.links.map(t => nodes[t].label).join('<br>→ ')}`;
+  const svg = $('#edges');
+  for (const n of Object.values(nodes)) {
+    if (n.kind === 'arch') continue;
+    for (const t of n.links) {
+      console.assert(nodes[t]?.kind === 'arch', `${n.id} links to unknown architecture point ${t}`);
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('class', `edge cat-${n.reg.cat}${n.kind === 'pt' ? ' pt-edge' : ''}`);
+      svg.append(path);
+      edges.push({ src: n, tgt: nodes[t], el: path });
+    }
+    const port = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    port.setAttribute('class', `port cat-${n.reg.cat}`);
+    port.setAttribute('r', 2.5);
+    svg.append(port);
+    n.port = port;
+  }
+}
+
+// --- layout: scale the whole graph to fit the window; long prose is clamped and lives in tooltips
+let scale = 1;
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
+function layout() {
+  const view = $('#view'), inner = $('#inner');
+  inner.style.transform = 'none';
+  const W = inner.offsetWidth, H = inner.offsetHeight;
+  scale = Math.min(1.3, (view.clientWidth - 40) / W, (view.clientHeight - 24) / H);
+  inner.style.left = `${(view.clientWidth - W * scale) / 2}px`;
+  inner.style.transform = `scale(${scale})`;
+
+  const ir = inner.getBoundingClientRect();
+  const box = el => { const r = el.getBoundingClientRect();
+    return { l: (r.left - ir.left) / scale, r: (r.right - ir.left) / scale, cy: (r.top + r.bottom) / 2 / scale - ir.top / scale }; };
+  const leftEdge = $('#left').offsetLeft + $('#left').offsetWidth + 10;
+  for (const n of Object.values(nodes)) if (n.port) {
+    const b = box(n.el);
+    n.port.setAttribute('cx', leftEdge); n.port.setAttribute('cy', b.cy);
+  }
+  for (const e of edges) {
+    const a = box(e.src.el), b = box(e.tgt.el);
+    const x1 = leftEdge, x2 = b.l - 4, dx = (x2 - x1) * 0.55;
+    e.el.setAttribute('d', `M${x1},${a.cy} C${x1 + dx},${a.cy} ${x2 - dx},${b.cy} ${x2},${b.cy}`);
+  }
+  const i = Math.max(0, current);
+  current = -1;
+  show(i);
+}
+
+// --- walking
+const archOrder = ARCH.flatMap(g => g.items.map(a => a.id));
+const regOrder = REGS.flatMap(r => r.paras.flatMap(p => [p.id, ...p.pts.map((_, j) => `${p.id}-${j}`)]));
+let mode = 'arch', steps = [], current = -1;
+
+function regimesOf(sources) { return new Set(sources.map(n => n.reg.id)).size; }
+function sourcesOf(archId) { return edges.filter(e => e.tgt.id === archId).map(e => e.src); }
+function nameList(ns) { return ns.map(n => n.label).join(' · '); }
+
+function clearFocus() {
+  document.querySelectorAll('.lit, .ctx').forEach(e => e.classList.remove('lit', 'ctx'));
+}
+function light(n) { n.el.classList.add('lit'); if (n.port) n.port.classList.add('lit'); }
+function context(n) {
+  if (n.kind === 'pt') nodes[n.para.id].el.classList.add('ctx');
+  n.el.closest('.reg').querySelector('header').classList.add('ctx');
+}
+
+function captionIntro() {
+  return `<div class="kicker">Start</div><h2>${mode === 'arch' ? 'Fifteen design points. Where does each come from?' : 'Every clause. Where does each one lead?'}</h2>
+    <p>No line runs straight across. Each architecture point is assembled from clauses in several regimes, and single clauses split apart into phrases that feed different points.</p>
+    <p class="meta">Clauses are paraphrased from docs/research/01-regulatory-landscape.md and PLAN.md; “quoted” phrases are quoted there.</p>`;
+}
+function captionAll() {
+  const counts = archOrder.map(id => regimesOf(sourcesOf(id)));
+  const clauses = Object.values(nodes).filter(n => n.kind !== 'arch' && n.links.length).length;
+  return `<div class="kicker">The whole graph</div><h2>${edges.length} derivations, ${clauses} clauses and phrases, ${archOrder.length} design points</h2>
+    <p>Every design point draws on ${Math.min(...counts)} to ${Math.max(...counts)} regimes. No single regime describes the system; the architecture exists only as an interpretation of all of them together.</p>`;
+}
+function captionArch(n, i) {
+  const src = sourcesOf(n.id);
+  return `<div class="kicker">Architecture · ${i} of ${archOrder.length} · ${n.arch.ref}</div><h2>${n.arch.title}</h2>
+    <p>${n.arch.derive}</p>
+    <p class="meta">Drawn from ${src.length} clauses and phrases across ${regimesOf(src)} regimes. None of them names it.</p>`;
+}
+function captionReg(n, i) {
+  const p = n.para, targets = n.links.map(t => nodes[t]);
+  const head = n.kind === 'pt' ? `“${n.label}” <span style="font-weight:400;color:var(--muted)">within ${n.reg.name} ${p.cite}</span>` : `${n.reg.name} ${p.cite}`;
+  const inner = n.kind === 'para' && p.pts.length ? ` Phrases inside it lead on to ${new Set(p.pts.flat()).size} points of their own.` : '';
+  return `<div class="kicker">Regulations · ${i} of ${regOrder.length}</div><h2>${head}</h2>
+    <p><b class="says">Says</b>${p.full}</p>
+    ${n.kind === 'para' ? `<p><b class="silent">Silent on</b>${p.silent}</p>` : ''}
+    <p class="meta">${targets.length ? 'Leads to: ' + nameList(targets) + '.' : 'Leads nowhere directly; only its phrases do.'}${inner}</p>`;
+}
+
+function show(i) {
+  if (i === current) return;
+  current = i;
+  const stage = $('#stage'), id = steps[i];
+  clearFocus();
+  stage.classList.toggle('all', id === 'all');
+  stage.classList.toggle('focus', id !== 'all' && id !== 'intro');
+  edges.forEach((e, k) => e.el.style.transitionDelay = id === 'all' ? `${k * 14}ms` : '0ms');
+  $('#hint').style.opacity = id === 'intro' ? 1 : 0;
+  $('#progress').textContent = `Step ${i + 1} of ${steps.length}`;
+  $('#prev').disabled = i === 0;
+  $('#bar').querySelectorAll('button').forEach((b, k) => { b.className = k < i ? 'done' : k === i ? 'now' : ''; });
+
+  let html;
+  if (id === 'intro') html = captionIntro();
+  else if (id === 'all') html = captionAll();
+  else {
+    const n = nodes[id];
+    light(n);
+    if (n.kind === 'arch') {
+      for (const e of edges.filter(e => e.tgt === n)) { e.el.classList.add('lit'); light(e.src); context(e.src); }
+      html = captionArch(n, i);
+    } else {
+      context(n);
+      for (const e of edges.filter(e => e.src === n)) { e.el.classList.add('lit'); light(e.tgt); }
+      html = captionReg(n, i);
+    }
+  }
+  $('#cap').innerHTML = html;
+  updateNext();
+}
+
+function setMode(m) {
+  mode = m;
+  $('#stage').classList.toggle('walk-arch', m === 'arch');
+  $('#stage').classList.toggle('walk-reg', m === 'reg');
+  steps = ['intro', ...(m === 'arch' ? archOrder : regOrder), 'all'];
+  document.querySelectorAll('.toggle button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  $('#bar').replaceChildren(...steps.map((id, k) => {
+    const b = make('button');
+    b.title = id === 'intro' ? 'Start' : id === 'all' ? 'The whole graph' : nodes[id].label;
+    b.setAttribute('aria-label', `Step ${k + 1}: ${b.title}`);
+    b.addEventListener('click', () => show(k));
+    return b;
+  }));
+  current = -1;
+  show(0);
+}
+
+// --- stepping
+function next() { if (current < steps.length - 1) show(current + 1); }
+function prev() { if (current > 0) show(current - 1); }
+function updateNext() { $('#next').disabled = current === steps.length - 1; }
+
+// One wheel gesture = one step: trackpad inertia keeps firing, so wait for a quiet gap before the next.
+let wheelQuietTimer = null, wheelLocked = false;
+function onWheel(e) {
+  e.preventDefault();
+  clearTimeout(wheelQuietTimer);
+  wheelQuietTimer = setTimeout(() => { wheelLocked = false; }, 160);
+  if (wheelLocked || Math.abs(e.deltaY) < 4) return;
+  wheelLocked = true;
+  e.deltaY > 0 ? next() : prev();
+}
+
+const NEXT_KEYS = ['ArrowDown', 'ArrowRight', 'PageDown', 'j'];
+const PREV_KEYS = ['ArrowUp', 'ArrowLeft', 'PageUp', 'k'];
+function onKey(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const space = e.key === ' ' && e.target.tagName !== 'BUTTON';
+  if (NEXT_KEYS.includes(e.key) || (space && !e.shiftKey)) next();
+  else if (PREV_KEYS.includes(e.key) || (space && e.shiftKey)) prev();
+  else if (e.key === 'Home') show(0);
+  else if (e.key === 'End') show(steps.length - 1);
+  else return;
+  e.preventDefault();
+}
+
+let touchY = null;
+function onTouchEnd(e) {
+  const dy = touchY - e.changedTouches[0].clientY;
+  if (Math.abs(dy) > 40) dy > 0 ? next() : prev();
+}
+
+buildLeft();
+buildRight();
+buildEdges();
+document.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+addEventListener('wheel', onWheel, { passive: false });
+addEventListener('keydown', onKey);
+addEventListener('touchstart', e => { touchY = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchend', onTouchEnd);
+$('#next').addEventListener('click', next);
+$('#prev').addEventListener('click', prev);
+addEventListener('resize', layout);
+// Click an item on the side being walked to jump to its step; a phrase wins over its clause.
+$('#inner').addEventListener('click', e => {
+  const el = e.target.closest(mode === 'arch' ? '.arch' : '.pt, .para');
+  if (el) show(steps.indexOf(el.id));
+});
+addEventListener('mouseover', e => {
+  const t = e.target.closest('[data-tip]'), tip = $('#tip');
+  if (!t) { tip.hidden = true; return; }
+  tip.innerHTML = t.dataset.tip;
+  tip.hidden = false;
+  // Beside the column, never over the list: regulations open into the gutter on their right, architecture on its left.
+  const r = t.getBoundingClientRect();
+  const x = t.closest('#left')
+    ? $('#left').getBoundingClientRect().right + 8
+    : $('#right').getBoundingClientRect().left - tip.offsetWidth - 8;
+  tip.style.left = `${clamp(x, 8, innerWidth - tip.offsetWidth - 8)}px`;
+  tip.style.top = `${clamp(r.top, 8, innerHeight - tip.offsetHeight - 8)}px`;
+});
+setMode('arch');
+layout();
+document.fonts?.ready.then(layout);
+
+// self-check: every design point has sources from at least two regimes (the post's claim)
+// self-check: display text should fit its two lines; clamped prose is still readable in the tooltip
+for (const n of Object.values(nodes)) if (n.kind === 'para' && n.el.scrollHeight > n.el.clientHeight + 1) console.warn('clamped:', n.id);
+for (const id of archOrder) console.assert(regimesOf(sourcesOf(id)) >= 2, `${id} draws on fewer than two regimes`);
+</script>
+</body>
+</html>

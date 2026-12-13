@@ -182,7 +182,7 @@ Parts 211, 820 and 58 as its own examples. 📝 That is a small but genuinely us
 the single most-cited phrase in computer-system-validation practice is a term of art from a
 non-binding guidance document, not a defined term in the rule it governs.
 
-🔍 **R17** — The *Scope and Application* guidance states FDA will interpret Part 11 narrowly and
+🔍 **R23** — The *Scope and Application* guidance states FDA will interpret Part 11 narrowly and
 exercise **enforcement discretion over the validation, audit trail, record retention and record
 copying requirements** specifically, while predicate-rule obligations remain fully enforceable.
 Those four are exactly the four Act 6 is built around. This needs to be read and quoted from the
@@ -358,9 +358,9 @@ than resting on the Annex 11 draft. The cost is the weakest retention floor of t
 
 | ID | Question | Feeds | Source |
 |---|---|---|---|
-| 🔍 **R17** | *Scope and Application* enforcement-discretion language quoted verbatim, and confirmation the 2003 guidance is unrevised | Act 3.3 required-vs-voluntary split; Act 6 | FDA guidance page |
-| 🔍 **R18** | Whether **Part 606 recordkeeping** binds a transfusion-only service independently of Part 607 registration. § 607.65 is a *registration* exemption; Part 606 applicability runs through its own scope provisions | Act 3.3; sizes the Contoso fiction | eCFR Part 606 scope, § 606.3 |
-| 🔍 **R19** | If Contoso has a blood program, **CLIA (42 CFR Part 493)** becomes a second records regime layered on Part 606. Scope and record requirements | Act 3.3; Act 3.4 matrix columns | eCFR 42 CFR 493; CMS |
+| 🔍 **R23** | *Scope and Application* enforcement-discretion language quoted verbatim, and confirmation the 2003 guidance is unrevised | Act 3.3 required-vs-voluntary split; Act 6 | FDA guidance page |
+| 🔍 **R24** | Whether **Part 606 recordkeeping** binds a transfusion-only service independently of Part 607 registration. § 607.65 is a *registration* exemption; Part 606 applicability runs through its own scope provisions | Act 3.3; sizes the Contoso fiction | eCFR Part 606 scope, § 606.3 |
+| 🔍 **R25** | If Contoso has a blood program, **CLIA (42 CFR Part 493)** becomes a second records regime layered on Part 606. Scope and record requirements | Act 3.3; Act 3.4 matrix columns | eCFR 42 CFR 493; CMS |
 
 ### Sources
 
