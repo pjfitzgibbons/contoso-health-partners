@@ -15,10 +15,19 @@
       "mcp__microsoft-learn__microsoft_docs_fetch",
       "mcp__microsoft-learn__microsoft_code_sample_search"
     ],
+    "ask": [
+      "Bash(az:*)"
+    ],
     "deny": [
       "Bash(git push:*)",
+      "Bash(git rebase:*)",
+      "Bash(git reset:*)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/hooks/**)",
       "Read(./.env)",
       "Read(./.env.local)",
+      "Edit(./.env)",
+      "Edit(./.env.local)",
       "Read(./**/*.pem)",
       "Read(./**/*.key)",
       "Read(./**/*.pfx)",

@@ -1,0 +1,507 @@
+{
+  "generated": "2026-10-10T16:05:44Z",
+  "pointsPerWeek": 5.0,
+  "projectStart": "2026-10-13",
+  "milestones": [
+    {
+      "key": "act-0",
+      "title": "Act 0 \u2014 The workbench",
+      "due": null,
+      "order": 1
+    },
+    {
+      "key": "interlude-i",
+      "title": "Interlude I \u2014 The framework with no instructions",
+      "due": null,
+      "order": 2
+    }
+  ],
+  "items": [
+    {
+      "number": 1,
+      "repo": "contoso-health-partners",
+      "title": "[3] Attribution hook has five bypasses",
+      "milestone": "act-0",
+      "points": 3,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:defect"
+      ],
+      "lane": "A enforcement"
+    },
+    {
+      "number": 2,
+      "repo": "contoso-health-partners",
+      "title": "[3] deny does not protect the enforcement layer",
+      "milestone": "act-0",
+      "points": 3,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:defect"
+      ],
+      "lane": "A enforcement"
+    },
+    {
+      "number": 3,
+      "repo": "contoso-health-partners",
+      "title": "[1] deny does not cover history rewriting",
+      "milestone": "act-0",
+      "points": 1,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": "A enforcement"
+    },
+    {
+      "number": 4,
+      "repo": "contoso-health-partners",
+      "title": "[1] CLAUDE.workspace.md names the wrong credential path",
+      "milestone": "act-0",
+      "points": 1,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:defect"
+      ],
+      "lane": "C workspace docs"
+    },
+    {
+      "number": 5,
+      "repo": "contoso-health-partners",
+      "title": "[1] CLAUDE.workspace.md references a file that has never existed",
+      "milestone": "act-0",
+      "points": 1,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:defect"
+      ],
+      "lane": "C workspace docs"
+    },
+    {
+      "number": 6,
+      "repo": "contoso-health-partners",
+      "title": "[3] Reconcile PLAN.md with verified config reality",
+      "milestone": "act-0",
+      "points": 3,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:defect"
+      ],
+      "lane": "Z sweep"
+    },
+    {
+      "number": 7,
+      "repo": "contoso-health-partners",
+      "title": "[2] palette.py is unreferenced and violates no-speculative-files",
+      "milestone": "act-0",
+      "points": 2,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:defect"
+      ],
+      "lane": "B wp-publish"
+    },
+    {
+      "number": 8,
+      "repo": "contoso-health-partners",
+      "title": "[1] wp-publish dependency count is wrong",
+      "milestone": "act-0",
+      "points": 1,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:defect"
+      ],
+      "lane": "B wp-publish"
+    },
+    {
+      "number": 9,
+      "repo": "contoso-health-partners",
+      "title": "[3] Write the azure-architect agent",
+      "milestone": "act-0",
+      "points": 3,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": "D agents"
+    },
+    {
+      "number": 10,
+      "repo": "contoso-health-partners",
+      "title": "Remaining skills (parent \u2014 split required)",
+      "milestone": "act-0",
+      "points": null,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": "G standalone"
+    },
+    {
+      "number": 11,
+      "repo": "contoso-health-partners",
+      "title": "[1] Rewrite wp-publish description to be pushy",
+      "milestone": "act-0",
+      "points": 1,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": "B wp-publish"
+    },
+    {
+      "number": 12,
+      "repo": "contoso-health-partners",
+      "title": "[2] R1 \u2014 Azure SQL serverless auto-pause and free-tier grant",
+      "milestone": "act-0",
+      "points": 2,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "verification"
+      ],
+      "lane": "G standalone"
+    },
+    {
+      "number": 13,
+      "repo": "contoso-health-partners",
+      "title": "[5] Decide the shape of workspace-level shared rules",
+      "milestone": "act-0",
+      "points": 5,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": "G standalone"
+    },
+    {
+      "number": 14,
+      "repo": "contoso-health-partners",
+      "title": "[2] Port the SessionStart TODO hook",
+      "milestone": "act-0",
+      "points": 2,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": "A enforcement"
+    },
+    {
+      "number": 15,
+      "repo": "contoso-health-partners",
+      "title": "[3] Adopt agnix for config linting",
+      "milestone": "act-0",
+      "points": 3,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": "G standalone"
+    },
+    {
+      "number": 16,
+      "repo": "contoso-health-partners",
+      "title": "[3] Evaluate managed-settings.json",
+      "milestone": "act-0",
+      "points": 3,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": "A enforcement"
+    },
+    {
+      "number": 17,
+      "repo": "contoso-health-partners",
+      "title": "[2] Use ${VAR} expansion in .mcp.json",
+      "milestone": "act-0",
+      "points": 2,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": "F mcp config"
+    },
+    {
+      "number": 18,
+      "repo": "contoso-health-partners",
+      "title": "[3] Bring subagent cost under control",
+      "milestone": "act-0",
+      "points": 3,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [
+        9
+      ],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": "D agents"
+    },
+    {
+      "number": 19,
+      "repo": "contoso-health-partners",
+      "title": "[5] Post: multi-repo harness configuration",
+      "milestone": "interlude-i",
+      "points": 5,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:writing"
+      ],
+      "lane": "E writing"
+    },
+    {
+      "number": 20,
+      "repo": "contoso-health-partners",
+      "title": "[5] Revise W1 for the config and permissions discoveries",
+      "milestone": "interlude-i",
+      "points": 5,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [
+        1,
+        21
+      ],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:writing"
+      ],
+      "lane": "E writing"
+    },
+    {
+      "number": 21,
+      "repo": "contoso-health-partners",
+      "title": "[1] Check whether W1 has had any traffic",
+      "milestone": "interlude-i",
+      "points": 1,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:writing"
+      ],
+      "lane": "E writing"
+    },
+    {
+      "number": 22,
+      "repo": "contoso-health-partners",
+      "title": "[3] Notebook: verifying harness resolution rules by script",
+      "milestone": "interlude-i",
+      "points": 3,
+      "priority": null,
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:writing"
+      ],
+      "lane": "E writing"
+    },
+    {
+      "number": 23,
+      "repo": "contoso-health-partners",
+      "title": "[2] Verify actions/add-to-project works with a user-owned project",
+      "milestone": "act-0",
+      "points": 2,
+      "priority": "P0",
+      "status": "Todo",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config",
+        "verification"
+      ],
+      "lane": "G standalone"
+    },
+    {
+      "number": 25,
+      "repo": "contoso-health-partners",
+      "title": "[2] Derive Actual Start from the first commit on the issue branch",
+      "milestone": null,
+      "points": 2,
+      "priority": "P1",
+      "status": "Icebox",
+      "baselineStart": null,
+      "baselineFinish": null,
+      "actualStart": null,
+      "actualFinish": null,
+      "dependsOn": [],
+      "parent": null,
+      "labels": [
+        "repo:docs",
+        "kind:config"
+      ],
+      "lane": null
+    }
+  ]
+}

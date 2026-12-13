@@ -1,0 +1,9 @@
+{
+  "repo": "pjfitzgibbons/contoso-health-partners",
+  "projectNumber": 2,
+  "projectOwner": "@me",
+  "projectStart": "2026-10-13",
+  "pointsPerWeek": 5.0,
+  "_pointsPerWeek": "Points completed in a CALENDAR week, including weeks the project is untouched. Duration is elapsed time: max(1, ceil(points / pointsPerWeek * 7)) days. The renderer must NOT exclude weekends - the idle days are already inside this rate. See docs/adr/0001 section 6.",
+  "excludeStatus": ["Icebox"]
+}

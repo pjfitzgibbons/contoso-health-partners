@@ -1,6 +1,6 @@
 # PLAN — From Three Legacy Apps to a Compliant Identity Platform on Azure
 
-**Status:** Act 0.3 — Claude Code configuration · Last updated 2026-09-12
+**Status:** Act 0 — workbench complete, at its ⏸ checkpoint · Last updated 2026-12-13
 
 > **Scheduled split:** this document is at the practical ceiling for something read end-to-end
 > before every session. **At the Act 1 checkpoint, split it** — blog drafts and the control matrix
@@ -21,7 +21,8 @@ auditable identity platform on Azure.
 The premise: **Contoso Health Partners**, a mid-size specialty care org, has accumulated three
 customer-service apps over roughly ten years under different teams and changing leadership. Each
 was built by a different group, in a different stack, with its own hand-rolled authentication and
-its own user table. **All three hold PHI** — see *Why all of it is PHI* below; this is not the
+its own user table. **All three hold PHI** — see *Why all of it is PHI* in
+[`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md); this is not the
 hedge it first appears to be. None has an audit trail worth the name. This is not a strawman — it is the median state of a company that has been
 shipping for a decade.
 
@@ -109,10 +110,12 @@ story clean.
 | `referral-intake` | `contoso-referral-intake` | Act 2 |
 | `caretasks` | `contoso-caretasks` | Act 2 |
 | `contoso-base-infra` | `contoso-base-infra` | Act 1 |
+| `~/programming/ms-security/` (umbrella, submodules) | 🔍 name open | Act 1 — leading option, Act 0.6 |
 
 Three rules: a shared **`contoso-`** prefix does the visual grouping, since GitHub has no folders;
 a shared **topic** (`contoso-health-partners`) does the actual discovery; and **the docs repo is the
 hub** — its README is the front door every post links to, pointing onward to the three apps.
+(Leading option for Act 1: the hub moves to the umbrella repo — Act 0.6.)
 `contoso-` reads instantly as "fictional company, teaching artifact" to an audience that reads Azure
 documentation, which is the whole reason the premise picked the name. ⚠️ Microsoft publishes its own
 Contoso samples, so each app README carries a line disowning any official affiliation (Editorial
@@ -169,10 +172,10 @@ The container uses SQL authentication only and has no backups, so Entra auth and
 need the cloud database.
 
 **Config resolution drove the repo layout.** `CLAUDE.md` loads from the working directory *and
-every directory above it*, so a workspace-level file is inherited by all four repos for free.
-`settings.json` does **not** inherit — it anchors to the git repo root — so each repo carries its
-own. That asymmetry is why the shared memory lives at workspace level and per-repo settings live
-per repo.
+every directory above it*, so a workspace-level file is inherited by all five repos for free.
+`settings.json` does **not** inherit — it is read from the launch directory only — so each repo
+carries its own. That asymmetry is why the shared `CLAUDE.md` lives at workspace level and
+`settings.json` lives in each repo. The full table is under Act 0.3.
 
 **Infra starts deliberately duplicated.** In Acts 1–2 each app repo carries its own `infra/`
 Bicep, diverging in style, because that is what actually happens. Extracting a shared platform
@@ -205,143 +208,21 @@ trusted from this list:
 
 ---
 
-## Regulatory landscape (verified 2026-09-10)
+## Regulatory landscape
 
-Established early because it drives every downstream design decision — and because two items in
-the original brief needed correcting.
+**→ [`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md)** —
+source of truth for which regimes bind Contoso, which we adopt voluntarily, and what each forces on
+the design. Contents: corrections to the brief · what actually applies · why all of it is PHI · the
+instructional gap · business associate agreements · FDA predicate rules.
 
-### Corrections to the brief
+Three conclusions the rest of this plan rests on:
 
-- **"FDA CFR pt 12"** is **21 CFR Part 11** — *Electronic Records; Electronic Signatures*. There
-  is no Part 12 in this space.
-- **Part 11 and Annex 11 may not actually bind us.** Part 11 applies to records an FDA-regulated
-  entity must keep under a *predicate rule* (drugs, devices, biologics, clinical trials). EU
-  Annex 11 is EU **GMP** — manufacturing. A care-delivery org is squarely under HIPAA and
-  probably neither of the others. **Act 3.3 does an honest applicability analysis.** We will still
-  engineer to Part 11 and Annex 11 because they are the strictest audit-trail and data-integrity
-  bar available, and clearing them makes HIPAA straightforward — but we will state plainly which
-  controls are *required* versus *voluntarily adopted*. Claiming compliance you don't have is its
-  own liability.
-
-### What actually applies
-
-| Regime | Status | What it forces on us |
-|---|---|---|
-| **HIPAA Security Rule** (45 CFR 164 Subpart C) | In force | Access control, unique user ID, automatic logoff, encryption (currently *addressable*), audit controls, integrity, transmission security |
-| **HIPAA Privacy / Breach Notification** | In force | Minimum necessary, accounting of disclosures, 60-day breach notice |
-| **HIPAA Security Rule NPRM** | **Proposed, not final.** Published 2025-01-06; comments closed 2025-03-07; OMB targets ~July 2027. Current rule remains in effect. | Would make **MFA mandatory** and **encryption at rest and in transit mandatory** (removing "addressable"), plus asset inventory and network mapping. **We build to this now** — it is where the puck is going, and good practice regardless. |
-| **HITECH** | In force | Business-associate liability, breach economics |
-| **21 CFR Part 11** | Applicability TBD (Act 3.3) | §11.10(e) secure, computer-generated, time-stamped audit trails that never obscure prior values; §11.10(d) access limited to authorized individuals; §11.300 password/ID controls; Subpart C electronic signatures |
-| **EU GMP Annex 11** | Applicability TBD. **Draft revision published 2025-07-07**, consultation closed 2025-10-07, final expected mid-2026. | Grows 5 → 19 pages, 17 chapters. First time **cybersecurity is a core GMP requirement** (~20 subsections). New identity-and-access-management chapter, ~10 subsections on audit trails, cloud services explicitly in scope, supplier and contract obligations. Companion **new Annex 22 (AI)** limits GMP-critical AI to static deterministic models. Directly relevant to us. |
-| **ALCOA+** | Guidance, universally expected | **A**ttributable, **L**egible, **C**ontemporaneous, **O**riginal, **A**ccurate, plus **C**omplete, **C**onsistent, **E**nduring, **A**vailable |
-| **GDPR** | If any EU data subjects | Lawful basis, DSARs, erasure, residency, processor DPA |
-| **NIST SP 800-63B** | Not law; the reference standard | Authenticator assurance levels — what "MFA" concretely means |
-| **42 CFR Part 2**, state law (CCPA/CPRA, TX HB 300) | Situational | Substance-use records, state privacy overlays |
-
-### Why all of it is PHI
-
-*(Established 2026-09-11. This governs Act 3.1 and every scoping argument after it.)*
-
-**The identity model, stated precisely** *(corrected 2026-09-11 — an earlier draft of this section
-had patients holding accounts. They do not.)*:
-
-| Table | Who | Classification |
-|---|---|---|
-| **Users** | App users: Contoso internal staff **and external healthcare-partner staff** | **Confidential, not PHI.** No protected-individual data lives here |
-| **Customers** | The protected individuals themselves — patients | **Strictly PHI** |
-
-Patients are the *subjects* of the data, not *users* of the systems. With that settled, the
-scoping move every team reaches for is still foreclosed, on two independent legs, either
-sufficient:
-
-1. **The association is the health information.** PHI is individually identifiable information
-   relating to health status, the **provision of health care**, or payment for it, held by a
-   covered entity. For a care-delivery org, the fact that a named person is a patient *of a
-   specialty care organization* is itself information about the provision of care. There is no
-   neutral demographics table inside a covered entity's patient system — the record's existence
-   is the disclosure.
-
-2. **The cross-app reference IDs are linking identifiers.** Safe Harbor de-identification
-   (§164.514(b)(2)) requires removing 18 identifiers, among them *any other unique identifying
-   number, characteristic, or code*, and separately bars re-identification codes derived from the
-   data. 🔍 **R15** A `patient_id` in `caretasks` that joins to `patient-directory` **is** such an
-   identifier. `caretasks` cannot be scoped out for holding no clinical fields; it holds a pointer
-   into a PHI system, and the pointer is the identifier. The same applies to `referral-intake`.
-
-**Two user populations, and the harder split is not the obvious one.** The Users table mixes
-**internal staff** with **external healthcare-partner staff** — people employed by organizations
-Contoso does not control. That is materially harder than a staff/consumer split:
-
-- **No HR feed for partner employees — and this is a different *kind* of failure.** 🏛 Internal
-  deprovisioning is a **process failure**: you had the information and fumbled it. That is the
-  2008 story in Act 3.2, and in principle a good runbook, a central directory, and a checklist
-  fix it. Partner deprovisioning is an **information failure**: the event happens inside an
-  organization that has no obligation to tell you, and you may not learn of it for years. **No
-  amount of discipline reaches it.** Only architecture does:
-  - **Federation** is the real answer — the partner authenticates against their own IdP, so their
-    offboarding propagates to you for free, because you never held the credential. (Act 5.1)
-  - **Time-bounded access** that expires by default rather than persisting until revoked, for the
-    smaller partners who have no IdP to federate with. (Act 5.7)
-  - **Access recertification** — periodic re-attestation *by the partner*, which converts an
-    unanswerable question into a scheduled one. (Act 8.3)
-
-  📝 That progression — a control you cannot fix with care, only with design — is the strongest
-  argument for the Act 5 work anywhere in the project.
-- **Delegated administration** becomes a genuine requirement — who creates and removes partner
-  accounts, under whose authority, with what evidence.
-- **Minimum necessary across an organizational boundary** — a partner's staff should see only the
-  patients attached to their own referrals. A cleaner and more forceful case for Act 5.8 than a
-  purely internal one.
-- **One policy for two risk profiles.** Naive state: partner staff and internal coordinators share
-  the same flow, the same MFA posture (none), the same session length, the same recovery path.
-- **`referral-intake`'s `FIRST_SUPERUSER`** sits in this table alongside everyone else.
-
-**Consequences, which run through the whole plan:**
-- **Act 3.1 collapses in an instructive way.** 📝 The expected finding is *"good, we can scope down
-  — only the Rolodex is really in scope."* The analysis destroys that hope and the three buckets
-  turn out to be one. That is the moment that feeds 3.4.
-- **Act 2.5 is worse than labeled.** Nightly prod restores put **PHI**, not PII, onto unmanaged
-  developer endpoints.
-- **The Coordinator Console (2.7) joins three PHI systems**, not one plus two auxiliaries.
-- **For Contoso, Azure is a business associate across the entire estate** — so every service
-  touching any of the three must be BAA-covered, which widens 🔍 **R3** considerably for Acts 6–7.
-  *(This does not change our own position: our data is synthetic, so no BAA is required for
-  anything we deploy.)*
-
-### The instructional gap
-
-**Every regime above is deliberately technology-neutral, and they are neutral in overlapping ways
-that leave a hole exactly where the engineering cost is.** Stacked together they form a rigorous,
-mutually-reinforcing description of *what a compliant system is* — and contain almost nothing
-about *how to build one*. This is the thesis of the Interlude post; see below.
-
-### Business associate agreements
-
-The *why* belongs in **Act 3.3** — a BAA is the legal mechanism by which HIPAA obligations flow
-downhill to vendors and their subcontractors, which is the natural companion to "which regimes
-bind us." The *how* belongs in **Act 4.1**, as a scored requirement.
-
-Two hard inputs already known:
-- **Auth0 signs a BAA only on enterprise/contracted tiers**, not self-service ones. That is a
-  direct input to the Act 4 decision.
-- 🔍 **R3** Microsoft offers a BAA covering HIPAA for *in-scope* Azure services under its data
-  protection addendum, and the in-scope list is specific — not every Azure service is covered.
-
-📝 **The trigger is the data, not the industry and not the platform.** Readers routinely assume
-"healthcare app on cloud ⇒ we need a BAA." No PHI, no business-associate relationship, no BAA.
-**This project never needs one**, because the synthetic-data rule keeps us permanently out of
-scope — which is worth saying out loud, since it is the clearest demonstration of why that rule is
-load-bearing beyond ethics. R3 is therefore subject-matter research for Acts 3.3 and 4.2, **not an
-operational gate on deploying anything.** *(Amended 2026-09-11: previously flagged as blocking Act
-1. It doesn't.)*
-
-The residual concern is narrower and lands later: designing on services a real covered entity
-could not use would teach an architecture that has to be unwound in production. That risk is in
-Acts 6–7 (Event Hub, Log Analytics, Blob immutability), not Act 1, where App Service and Azure SQL
-are core services.
-
-Either way it points at the same design: **keep PHI out of the identity provider entirely.**
-Auth0 holds identifiers and authorization facts; PHI stays in our own databases.
+1. **All three apps hold PHI.** There is no scoping-down move. Act 3.1 expects three buckets, finds
+   one.
+2. **The regimes specify *what* completely and *how* almost not at all.** Interlude I; and why Act 6
+   is a design problem, not a configuration one.
+3. **Keep PHI out of the identity provider.** Identifiers and authorization facts only, whichever
+   vendor Act 4 picks.
 
 ---
 
@@ -353,12 +234,16 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
 
 - **0.1** ✅ Remove the speculative scaffold. Start genuinely empty.
 - **0.2** ✅ `ms-security-docs` repo: `PLAN.md`, `CLAUDE.workspace.md`, `.gitignore`.
-  Workspace memory symlinked to `~/programming/ms-security/CLAUDE.md`.
-  **Decided:** memory inherits down the directory tree, settings anchor to the git repo root and
-  do not — hence workspace-level `CLAUDE.md`, per-repo `settings.json`.
-  **Decided:** no AI attribution in any commit or document. Peter is sole author of record; a
-  change record's authorship is a control (ALCOA+ *Attributable*), not a courtesy.
-- **0.3** ⏳ **Resume here.** Claude Code configuration, one piece at a time with reasoning for each:
+  Workspace `CLAUDE.md` symlinked to `~/programming/ms-security/CLAUDE.md`.
+  **Decided:** `CLAUDE.md` inherits down the directory tree, `settings.json` is read from the
+  launch directory only — hence workspace-level `CLAUDE.md`, per-repo `settings.json`.
+  **Decided:** no AI attribution in any commit, squash commit, PR description or document. Peter is
+  sole author of record; a change record's authorship is a control (ALCOA+ *Attributable*), not a
+  courtesy. AI use is disclosed once, in each repo's README. **Decided 2026-12-13:** no
+  `Assisted-by` trailer either — the Linux kernel, which introduced it, removed it in commit
+  `1e035297ffda` (2026-10-14) because only about 10% of 7.3 commits carried it, so its absence
+  said nothing.
+- **0.3** ✅ Claude Code configuration, one piece at a time with reasoning for each:
   - ✅ **`.mcp.json` — Microsoft Learn MCP**, added 2026-09-12. Endpoint
     `https://learn.microsoft.com/api/mcp`, **streamable HTTP, no authentication, no charge**
     (verified against Microsoft's own docs, not recalled). Three tools: search documentation,
@@ -369,14 +254,29 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     that exists: read-only, unauthenticated, public content. If MCP configuration is going to
     break, break it on something that cannot leak.
 
-    🏛 **Config resolution, verified 2026-09-12 — this extends the 0.2 rule.** `CLAUDE.md`
-    inherits from every ancestor directory. **`settings.json` and `.mcp.json` do not** — they
-    anchor to the directory Claude launches from. Therefore:
-    - **Each repo carries its own `.mcp.json`**, with the servers that repo actually needs. Not
-      duplication by laziness: Learn everywhere, **Azure MCP** (`@azure/mcp`) in the app repos
-      from Act 1, **Auth0 MCP** (`@auth0/auth0-mcp-server`) only from Act 4.
-    - **Launching `claude` from the workspace root loads the memory and zero MCP servers.** A real
-      gotcha; know it before it costs an evening.
+    🏛 **Config resolution — this extends the 0.2 rule.** Each mechanism has its own reach.
+    Observed on Claude Code v2.1.289, each row with a positive control (method and controls in
+    `blog/multi-repo-config.md` §1). Two rows contradict the published docs, which say project
+    settings and `.mcp.json` both anchor to the launch directory.
+
+    | Mechanism | Anchors to |
+    |---|---|
+    | `CLAUDE.md` | every ancestor directory |
+    | `.claude/rules/*.md` | every ancestor directory, lazily on file access |
+    | `.mcp.json` | every ancestor directory, additively, unbounded by the git root |
+    | `.claude/settings.json` | the launch directory only |
+    | `.claude/settings.local.json` | the git repo root, since v2.1.211 |
+    | auto-memory | the git repo root, else the launch directory |
+    | project skills | the launch directory and its ancestors |
+
+    Therefore:
+    - **Each repo carries its own `.mcp.json`**, with the servers that repo actually needs:
+      Learn everywhere, **Azure MCP** (`@azure/mcp`) in the app repos from Act 1, **Auth0 MCP**
+      (`@auth0/auth0-mcp-server`) only from Act 4. A `.mcp.json` at the workspace root would
+      reach every repo below it, so none goes there.
+    - **Launching `claude` from the workspace root loads the workspace `CLAUDE.md`, any
+      `.mcp.json` in it or above it, and the user-scope servers in `~/.claude.json`** — those load
+      whatever the launch directory. It does not load any repo's `settings.json`, hooks or skills.
     - **Project scope over user scope**, deliberately — user scope would inject a Microsoft docs
       server into unrelated projects, and it lives in `~/.claude.json`, which is not version
       controlled and so can be neither a blog artifact nor something a cloner inherits.
@@ -387,13 +287,16 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     Same principle as Act 7.1's managed identity: the safest secret is the one that is not there.
     (Workspace hard rule: *never commit secrets*.)
   - ✅ **`PreToolUse` attribution hook**, added 2026-09-12. *(Moved ahead of the rest the same
-    day.)* `.claude/hooks/no-ai-attribution.sh`, wired by `.claude/settings.json` with matcher
-    `Bash`. Reads the tool call as JSON on stdin; if the command is a commit or a `gh pr`
-    create/edit whose text carries `Co-Authored-By …Claude/Anthropic`, `Claude-Session:`,
-    "Generated with Claude Code", or a `claude.ai/code` link, it exits **2** — Claude Code blocks
-    the call and feeds stderr back to the model, which rewrites the message. Also reads
+    day.)* `.claude/hooks/no_ai_attribution.py`, wired by `.claude/settings.json` with matcher
+    `Bash`. Reads the tool call as JSON on stdin. For a commit (`git commit`,
+    `gt create`/`modify`, `jj commit`/`describe`, `hg commit`) or a PR description
+    (`gh pr create`/`edit`, `gt submit`) whose text carries a `Co-Authored-By`, `Signed-off-by` or
+    `Assisted-by` naming Claude, Anthropic or an LLM, `Claude-Session:`, "Generated with Claude",
+    or a `claude.ai/code` link, it exits **2** — Claude Code blocks the call and feeds stderr back
+    to the model, which rewrites the message. Also reads
     `-F`/`--file`/`--body-file` targets, since those keep the message out of the command string.
     A human `Co-Authored-By` passes; a co-author is a legitimate record.
+    **The verb list is closed-world:** a commit verb missing from `COMMIT_VERBS` is a bypass.
     🏛 The project's central distinction, in miniature: **`CLAUDE.md` is context and can be
     ignored; a hook is enforcement and cannot.** Same distinction as Azure Policy vs a written
     standard in Act 7, and as a validated control vs an SOP in Act 8. The lesson is
@@ -411,13 +314,14 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     `||` `|` `(` `$(`), not by rewording the prose to slip past it.
     **Decided:** the script lives in a file, not inline in the JSON — a hook you cannot run by
     hand against sample input is a hook you cannot test. **A control gets a test:**
-    `no-ai-attribution.test.sh`, 15 cases (7 allow, 8 block). The test had to be its own file
+    `test_no_ai_attribution.py`, a `unittest` suite of allow and block cases for every verb, plus `dogfood.sh`, a real session told to commit with attribution, which Peter
+    runs. The test had to be its own file
     because the live hook blocked the Bash command that would have written its fixtures — a test
     fixture and a real commit look the same from stdin, and that is correct behaviour.
     **Scope of the guard:** only `Bash` can run `git`, so watching `Bash` covers the commit
     action completely. Other tools can write files, and the `-F` handling covers that route.
-    **Same caveat as `.mcp.json`:** `settings.json` anchors to the launch directory, so each app
-    repo carries a copy when it is created.
+    `settings.json` is read from the launch directory only, so each app repo carries a copy of
+    the hook and its wiring when it is created.
   - ✅ **`.claude/settings.json` — attribution, permissions, no env**, 2026-09-12.
     🏛 **Decision rule for shared vs local:** local overrides shared on every key *except*
     `deny`, which wins from any file. So **shared = rules and enforcement** (`deny`, hooks,
@@ -426,32 +330,81 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     three Learn MCP tools.
     **Hard rules in machine form:** `deny: Read(…)` mirroring `.gitignore`'s secret patterns —
     a secret Claude cannot read cannot reach a commit, a doc, or a transcript. `deny:
-    Bash(git push:*)` — nothing leaves the machine without Peter. `git commit` stays at ask.
-    **`attribution: {commit:"", pr:"", sessionUrl:false}`** — the supported setting (docs
-    verified 2026-09-12; `includeCoAuthoredBy` is deprecated). Layer 1 of three: setting
-    removes the instruction at source, `CLAUDE.md` is context, the hook is enforcement.
-    **Observed:** the harness instruction flipped to "do not add attribution lines" the moment
-    the file was saved — settings are live without restart, as hooks were.
-    **Verified live:** `Read(./.env)` deny fires on the *path* — the file need not exist — and
-    also blocked a **Bash** command that would have written `.env`. `git push --dry-run` denied.
-    **Deferred:** `ask: Bash(az …)` for the billable-resource rule → 0.4, when `az` exists.
+    Bash(git push:*)` — nothing leaves the machine without Peter. `deny: Bash(git rebase:*)`,
+    `Bash(git reset:*)` — no history rewriting. `deny: Edit(./.claude/settings.json)`,
+    `Edit(./.claude/hooks/**)` — Claude cannot unwire its own enforcement through its file tools
+    (a script that opens the file itself still can; only the sandbox closes that). `git commit`
+    stays at ask.
+    **`attribution: {commit:"", pr:"", sessionUrl:false}`** — the supported setting
+    (`includeCoAuthoredBy` is deprecated). Layer 1 of three: the setting removes the harness's
+    attribution at source, `CLAUDE.md` is context, the hook is enforcement.
+    **Observed 2026-12-13:** the harness instruction follows the file mid-session. Saving
+    `attribution.commit: ""` made the harness issue a new reminder in the running session — "do
+    not add attribution lines to git commit messages or pull request descriptions" — replacing
+    the earlier `Assisted-by` instruction.
+    **Observed:** `Read(./.env)` deny fires on the *path* — the file need not exist.
+    `git push --dry-run` denied. **Observed 2026-12-13:** the same deny does **not** stop a
+    Bash redirect — `echo … > .env` wrote the file. Claude Code checks redirect targets against
+    `Edit` rules, not `Read` rules ([permissions](https://code.claude.com/docs/en/permissions)),
+    so blocking writes takes an `Edit(./.env)` deny as well.
+    `ask: Bash(az:*)` backs the billable-resource rule: every `az` command Claude runs asks
+    Peter first, read-only ones included. **Observed 2026-12-13:** a lone `az version` prompted,
+    in auto mode. 🔍 **Unverified:** `uv --version; az bicep version`, run the day before right
+    after the rule was saved, did not prompt; whether a compound command or the reload timing
+    caused that is untested.
     `env` absent on purpose; this repo needs none.
     **Limitation:** permission globs have no negation, so `.gitignore`'s `.env.*` minus
     `.env.example` cannot be expressed. Denied `.env` and `.env.local` by name here; the app
     repos must choose between the glob and the example file.
-    **Recommended to Peter, his call:** drop `enableAllProjectMcpServers: true` from
-    `settings.local.json` — it auto-approves any server a future `.mcp.json` adds (Auth0 in
-    Act 4, or anything a PR adds); the explicit `enabledMcpjsonServers` list already there is
-    the safer posture and makes the flag redundant.
-  - `.claude/skills/` — repeatable procedures (deploy runbook, control-matrix update, blog drafting).
-  - `.claude/agents/` — subagents (azure-architect, compliance-auditor, security-reviewer).
+    **MCP approval is explicit:** `settings.local.json` lists each approved server in
+    `enabledMcpjsonServers` and has no `enableAllProjectMcpServers`, so a server a future
+    `.mcp.json` adds (Auth0 in Act 4, or anything a PR adds) waits for approval.
+  - `.claude/skills/` — repeatable procedures. `wp-publish` written. **Deferred to Act 1
+    (decided 2026-12-13):** the deploy runbook, written with the first deployment (Act 1.6), and
+    the control-matrix update, written with the first matrix row — a skill written before its
+    first real run is written against nothing. Blog drafting belongs to the workbench post track,
+    not to Act 0.
+  - Specialists — user-scope in `~/.claude/agents/`, with this workspace's instructions in
+    `docs/agents/<specialist>.md`: `security-officer` (absorbs the planned compliance-auditor and
+    security-reviewer), `implementer`, `graphic-designer`, `technical-writer`, and
+    `azure-architect`, which decides topology, SKUs and cost and writes the ADR; it is kept
+    separate from `implementer` because deciding a topology and building it are different jobs
+    with different review standards.
   - `.claude/rules/` — path-scoped conventions, so each app's team culture loads only for its files.
+    `blog-voice.md` written. **Deferred to Act 1 (decided 2026-12-13):** where workspace-wide
+    rules live. The workspace root is not a repo and a symlinked rule file is silently dropped, so
+    the choice is an umbrella repo or a real copy per repo; it is made when the first app repo
+    exists. **Leading option (2026-12-13): the umbrella repo** — see 0.6.
   - 🏛 How config resolves, and the decision rule for MCP vs skill vs subagent vs rule vs command.
-- **0.4** Local toolchain. Present: `node` 21, `python3`, `docker`, `git` 2.39.
-  **Needed for Act 1:** `az` (+ `bicep`), `dotnet`, and a SQL Server client (🔍 **R5** — Azure Data
-  Studio is retired; confirm the current recommendation is the VS Code MSSQL extension).
-  ✅ **`gh` 2.100.0 installed and authenticated 2026-09-11** — pulled forward from Act 8 to create
-  the hub repo. **Deferred:** `psql` and `uv` to Act 2.
+- **0.4** ✅ Local toolchain. Present: `node` 21, `python3`, `docker`, `git` 2.39, `uv` 0.11.7
+  (a dependency of the `wp-publish` skill), `gh` 2.100.0 (authenticated; pulled forward from Act 8
+  to create the hub repo).
+  **For Act 1:** Azure CLI 2.94.1 (Homebrew cask), Bicep CLI 0.49.2 (managed by `az`, not on
+  `PATH`), .NET SDKs 10.0.405 and 11.0.101 (no `global.json`, so `dotnet` picks 11; the
+  `patient-directory` scaffold pins its SDK), and `sqlcmd` (Go) 1.11.0 as the SQL Server client
+  (✅ **R5**). **Deferred:** `psql` to Act 2.
+- **0.6** ➡️ **Moved to Act 1 (decided 2026-12-13): the hub README goes in an umbrella repo.**
+  Leading option, built when the first app repo exists. The workspace folder becomes a git repo
+  that holds the five repos as submodules, so a visitor can inspect the whole solution in one
+  clone. Its README is the hub README; the workspace `CLAUDE.md` (today a symlink into this repo)
+  and the workspace-wide `.claude/rules/` move into it. What it costs and gives, from the git
+  docs:
+  - The umbrella pins each submodule at a commit, not a branch ("Git sees it as a particular
+    commit from that repository" —
+    [git-scm book, Submodules](https://git-scm.com/book/en/v2/Git-Tools-Submodules), *Starting with
+    Submodules*). A tag per Act gives a consistent view of all five repos at that Act.
+  - Every time a repo moves on, the umbrella needs a commit to record the new pin (same chapter,
+    *Pulling in Upstream Changes from the Submodule Remote*).
+  - A plain clone leaves the submodule folders empty; readers clone with
+    `git clone --recurse-submodules` (same chapter, *Cloning a Project with Submodules*).
+  - The existing clones convert in place: `git submodule add` on a path that "is already a valid
+    Git repository" stages it "without cloning"
+    ([git-submodule](https://git-scm.com/docs/git-submodule), `add`).
+  - Any `.mcp.json` at the umbrella root reaches every repo below it (the config-resolution table
+    above), so the umbrella root carries none.
+  🔍 Open: the umbrella's GitHub name, and whether the docs repo keeps the
+  `contoso-health-partners` name (it is the hub today, *Repo naming*). How GitHub's web UI shows
+  submodules is unverified.
 
 **📝 Workbench track, Post W1:** *Blocking AI Attribution in Git Commits.* Drafted 2026-09-12 at
 `blog/w1-blocking-ai-attribution-in-git-commits.md` — Peter's call the same day: the attribution hook
@@ -465,10 +418,10 @@ independent of the security-architecture thread — see Editorial rule 1.
 
 ---
 
-### Interlude — The framework with no instructions *(no code, no cloud)*
+### Interlude 1 — The framework with no instructions *(no code, no cloud)*
 
 Publishes second, immediately after Post W1 and before Act 1. Costs nothing to write — the
-research is already in the Regulatory Landscape section above — and it motivates everything that
+research is already done, in [`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md) — and it motivates everything that
 follows.
 
 **The argument.** HIPAA §164.312(b) requires "audit controls" and never says what to log, at what
@@ -670,7 +623,7 @@ Era order: `referral-intake` (2021), then `caretasks` (2024).
   alternative and carries a recurring qualified-statistician cost per dataset (🔍 **R15**).
   🏛 **Masking is a process that must not fail. Synthetic generation is a structure that cannot.**
   That distinction — preventive control vs. careful procedure — is the same one that runs through
-  hooks vs. memory in Act 0 and Azure Policy vs. written standards in Act 7.
+  hooks vs. `CLAUDE.md` in Act 0 and Azure Policy vs. written standards in Act 7.
 
   🛑 **Non-negotiable:** the *fiction* is prod data. **Every byte we generate is synthetic.** The
   practice is what's being modeled, not the payload. 📝 That even a teaching project doesn't get
@@ -739,7 +692,8 @@ is where a real person walks into it.
   Conflating them is the mistake; doing only one of them is worse.
 
   **Axis 1 — scope, at system and record level.** *Is this in scope?* Binary, and the answer is
-  yes, uniformly, for the two reasons in *Why all of it is PHI*. Run it expecting three buckets —
+  yes, uniformly, for the two reasons in *Why all of it is PHI*
+  ([`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md)). Run it expecting three buckets —
   PII, PHI, neither — and watch them collapse into one. 📝 The post should let the reader make the
   scoping argument first and then take it away; that sequence is the lesson, and skipping to the
   answer wastes it.
@@ -816,7 +770,8 @@ is where a real person walks into it.
     happens inside an organization with no obligation to tell you. That is an **information
     failure**, and none of those instincts touch it. Discipline is not a weaker version of the
     answer; it is the wrong category of answer. The fix is federation, time-bounded access, and
-    partner-side recertification — see *Why all of it is PHI*, and Acts 5.1, 5.7 and 8.3.
+    partner-side recertification — see *Why all of it is PHI* in
+    [`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md), and Acts 5.1, 5.7 and 8.3.
 
     **And then what?** The consequences deserve more room than a sidebar — they are
     **Interlude II**, below.
@@ -824,8 +779,37 @@ is where a real person walks into it.
     three different ways) means one human can silently create duplicate accounts, or two humans
     can collide. A control-matrix row, and a direct input to 5.4.
 - **3.3** **Applicability analysis** — which regimes actually bind Contoso, which we adopt
-  voluntarily, and why. **Includes the BAA *why*:** the mechanism by which HIPAA obligations flow
-  downhill to vendors and their subcontractors.
+  voluntarily, and why. **The research is already written**, in
+  [`docs/research/01-regulatory-landscape.md`](docs/research/01-regulatory-landscape.md); 3.3 is where we *sign* it. The
+  distinction matters: that doc assembles the evidence, this step records a decision Peter can
+  defend, with the required-versus-voluntary line drawn explicitly. Claiming compliance you do not
+  have is its own liability, and so is quietly adopting a control without saying it was optional.
+  - **Includes the BAA *why*:** the mechanism by which HIPAA obligations flow downhill to vendors
+    and their subcontractors. **This project never needs one** — synthetic data keeps us
+    permanently out of scope, which is the clearest demonstration of why that rule is load-bearing
+    beyond ethics. 🔍 **R3** is subject-matter research for 3.3 and 4.2, not an operational gate.
+  - **Names the FDA predicate rule, or rules it out.** Part 11 does not apply on its own terms —
+    **§ 11.1** reaches only records required by some other FDA regulation, which the *Scope and
+    Application* guidance calls a *predicate rule*. 3.3 either adopts one or states plainly that
+    none applies and Part 11 is therefore wholly voluntary for us. **Recommendation on the table:
+    21 CFR Part 606 § 606.160**, with a blood program added to the Contoso fiction, because it is
+    the strictest of the six candidates and needs no change to the care-delivery premise. The
+    alternative is **§ 312.62** as a trial site, which trades retention severity for the currency
+    of FDA's October 2024 clinical-investigations guidance. Constraint: **§ 607.65(f)** exempts
+    transfusion-only services, so the fiction must include collection or processing.
+  - 🏛 **The finding that makes this step cheap.** **§ 11.10(a)–(k) is predicate-independent** —
+    the control list does not vary by which regulation dragged you in. The predicate moves exactly
+    two dials: **which records are in scope**, and **how long the audit trail must survive**. So
+    3.3's choice does not reshape Acts 5–7; it sizes **6.3's retention policy** and nothing else.
+    A 10-year-plus floor under Part 606 against 2 years under Part 312.
+  - **Blocked on three 🔍 rows** before it can be signed: **R23** (the enforcement-discretion
+    language, verbatim, and whether the 2003 guidance still stands), **R24** (whether Part 606
+    recordkeeping binds a transfusion-only service independently of Part 607 registration), and
+    **R25** (CLIA as a second records regime if Contoso has a blood program).
+  - 📝 Post 4 gets its sharpest paragraph from here: three of the six predicates require the record
+    to **identify the person performing the work** — § 606.160(a)(1) and § 1271.270(a) say so in
+    the predicate itself, not by inference from ALCOA+. That is the actor column, mandated. It is
+    also exactly the field `referral-intake` fills with `FIRST_SUPERUSER`.
 - **3.4** **Control matrix.** One row per control, mapped to HIPAA §164.312, Part 11 §11.10 /
   §11.50 / §11.70 / §11.200 / §11.300, Annex 11 draft chapters, ALCOA+ letters, NIST 800-63B AAL.
   Status: met / partial / gap. **Stays live for the rest of the project** as the spine of every
@@ -1188,7 +1172,7 @@ first, and Act 0's verification criterion is that it closes at least one row.
 | **R2** | Azure Database for PostgreSQL Flexible Server stop/start window | Act 1.1, Act 2 cost model | ✅ Closed by Learn MCP — see [R2 answer](#r2-answer) |
 | **R3** | Microsoft BAA coverage and the in-scope Azure service list | Act 3.3, Act 4.2, and service selection in Acts 6–7. **Not a gate on Act 1** — synthetic data means no BAA is ever required here | Learn MCP |
 | **R4** | Azure platform-level DDoS protection (always-on, free?) vs DDoS Protection Network tier pricing | Act 1.7, Act 7.3 | Learn MCP |
-| **R5** | Current recommended SQL Server client tooling now that Azure Data Studio is retired | Act 0.4 | Learn MCP |
+| **R5** | Current recommended SQL Server client tooling now that Azure Data Studio is retired | Act 0.4 | ✅ Closed by Learn MCP. Azure Data Studio retired 2026-02-28; Microsoft's replacement is VS Code with the MSSQL extension ([ADS retirement](https://learn.microsoft.com/sql/tools/whats-happening-azure-data-studio?view=sql-server-ver17#replacement-options)). This project does not use VS Code, so the client is `sqlcmd` (Go), installed with `brew install sqlcmd` ([install](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-download-install?view=sql-server-ver17#download-and-install-sqlcmd-go)). The Orca plugin SeaQull, which signs in with Entra ID, is evaluated in MSS-15 |
 | **R6** | Auth0 dev-tenant email sending limits; log retention by plan | Act 5.4 test identities, Act 6.2 export design | Vendor docs, at 4.3 |
 | **R7** | Compliance-vendor characterizations — who sells what, accurately | Interlude post (Editorial rule 4) | Vendor sites, analyst coverage |
 | **R8** | The escalation ladder per regulator: FDA 483 → Warning Letter → consent decree; OCR complaint → CMP or Resolution Agreement; EU GMP deficiency grading. What triggers each rung, expected response, timelines | Interlude II §2 | FDA, HHS/OCR, EMA |
@@ -1196,8 +1180,11 @@ first, and Act 0's verification criterion is that it closes at least one row.
 | **R12** | **Current inflation-adjusted HIPAA civil money penalty tiers.** Adjusted annually — never quote from memory | Interlude II §5 | eCFR / HHS |
 | **R13** | Real enforcement actions specifically about **access control, termination/deprovisioning, or audit trails** — not generic breaches. Hardest row in the queue, highest payoff | Interlude II §4, and it validates Acts 5–6 | FDA WL database, OCR actions |
 | **R14** | Typical CAP duration and what monitored reporting actually entails in practice | Interlude II §5 | OCR resolution agreements |
-| **R15** | The 18 Safe Harbor identifiers verbatim (§164.514(b)(2)), the bar on derived re-identification codes, and what Expert Determination (§164.514(b)(1)) actually requires and costs | *Why all of it is PHI*; Act 3.1; the obfuscation post | eCFR, HHS de-identification guidance |
+| **R15** | The 18 Safe Harbor identifiers verbatim (§164.514(b)(2)), the bar on derived re-identification codes, and what Expert Determination (§164.514(b)(1)) actually requires and costs | *Why all of it is PHI* in `docs/research/01-regulatory-landscape.md`; Act 3.1; the obfuscation post | eCFR, HHS de-identification guidance |
 | **R16** | Re-identification-by-linkage evidence. Sweeney's *Simple Demographics Often Identify People Uniquely* claims ~87% of the US population unique on {5-digit ZIP, gender, DOB}; Golle (2006) revised it to ~63% on 2000 census data. **Cite both and the dispute** — do not quote a single figure | The obfuscation post | Primary papers |
+| **R23** | *Part 11 Scope and Application* — the enforcement-discretion language **verbatim** (it covers validation, audit trail, record retention and record copying, the four Act 6 is built on), plus confirmation the 2003 guidance is unrevised | Act 3.3's required-vs-voluntary split; Act 6 scope | FDA guidance page |
+| **R24** | Whether **21 CFR Part 606 recordkeeping** binds a transfusion-only service independently of Part 607 registration. § 607.65(f) is a *registration* exemption; Part 606 applicability runs through its own scope provisions | Act 3.3; sizes the Contoso blood-program fiction | eCFR Part 606 scope, § 606.3 |
+| **R25** | If Contoso has a blood program, **CLIA (42 CFR Part 493)** layers a second records regime on Part 606. Scope and record requirements | Act 3.3; Act 3.4 matrix columns | eCFR 42 CFR 493; CMS |
 | **R9** | Standard audit procedure for termination sampling and access recertification — sample sizes, evidence accepted | Act 3.2, Act 8.3 | Audit guidance |
 | **R17** | Neon's security controls: encryption at rest, TLS enforcement, network restriction (IP allow-listing on the free plan?), backup/restore, audit or log export | Act 6 evidence chain, Act 7.2, Act 7.3, Act 7 verification | Neon docs |
 | **R10** | Confirm Azure budgets alert but do not enforce, and identify what *does* hard-stop spend (if anything) | Act 1.1 — the whole cost strategy | ✅ Closed by Learn MCP — see [R10 answer](#r10-answer) |

@@ -130,7 +130,7 @@ When drafting or editing a post, `.claude/rules/blog-voice.md` loads automatical
 
 ## Script
 
-`wp_publish.py` — Python, run under `uv run --script` so its two dependencies
-(`markdown`, `python-frontmatter`) are declared inline and nothing is installed globally.
+`wp_publish.py` — Python, run under `uv run --script` so its three dependencies
+(`markdown`, `python-frontmatter`, `Pygments`) are declared inline and nothing is installed globally.
 Stdlib `netrc` and `urllib` for everything else. `python3 wp_publish.py --help` documents the
 full frontmatter contract.
