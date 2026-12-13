@@ -28,7 +28,7 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
   - [x] **`.mcp.json` — Microsoft Learn MCP** (`https://learn.microsoft.com/api/mcp`, streamable
         http, no auth, no charge; verified against Microsoft docs). Written and committed
         2026-09-12. Approved and loaded 2026-09-12 (`enabledMcpjsonServers` in
-        `settings.local.json`); the 🔍 **R1** check below is still open.
+        `settings.local.json`); it closed ✅ **R1** on 2026-12-12.
   - [x] **`.mcp.json` — wp-blockmarkup MCP** (`npx wp-blockmarkup-mcp`, local process, no auth,
         no charge). Added 2026-09-22 for the W1 publish: it checks Gutenberg markup against the
         block schemas the site actually registers, rather than against the handbook. Unlike the
@@ -58,9 +58,9 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
   - [~] `.claude/rules/` — path-scoped, so each app's team culture loads only for its files.
         `blog-voice.md` (scoped to `blog/**`) written 2026-09-22; the per-app rules wait for the
         app repos to exist.
-  - [ ] **First MCP verification:** ask it 🔍 **R1** — does Azure SQL Database serverless
+  - [x] **First MCP verification:** ask it ✅ **R1** — does Azure SQL Database serverless
         auto-pause, and what is the current free-tier grant? Act 0's exit criterion is that the
-        server closes at least one 🔍 row.
+        server closes at least one 🔍 row. Closed 2026-12-12 — PLAN.md *R1 answer*.
 - [ ] **0.4** Install `az` + `bicep`. `dotnet` + a SQL Server client needed for Act 1.
       `psql` and `uv` deferred to Act 2.
       Present: `node` 21, `python3`, `docker`, `git` 2.39, **`gh` 2.100.0 (authenticated)**.
@@ -105,7 +105,7 @@ looks badly wrong, say so and add a row — don't repair it.
 - **Never create a billable Azure resource without asking first**, and always state the expected
   cost. No budget is approved yet.
 - **Never put PHI in the identity provider.** Auth0 holds identifiers and authorization facts;
-  PHI stays in Postgres.
+  PHI stays in the app databases.
 - Prefer the Microsoft Learn MCP server over recalled knowledge for Azure specifics.
 
 ## Layout
