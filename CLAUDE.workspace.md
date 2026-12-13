@@ -1,6 +1,6 @@
 # Contoso Health Partners — workspace instructions
 
-Applies to all four repos under `~/programming/ms-security/`. Repo-specific conventions live in
+Applies to all five repos under `~/programming/ms-security/`. Repo-specific conventions live in
 each repo's own `CLAUDE.md`.
 
 ## What this is
@@ -11,12 +11,12 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
 
 ## Where we are
 
-**Act 0 — workbench.** Nothing deployed. No Azure account exists yet. Of the four repos, only
-`ms-security-docs` has been created.
+**Act 0 — workbench.** Nothing deployed. No Azure account exists yet. Of the five repos,
+`ms-security-docs` is published and `contoso-base-infra` exists locally (2026-12-12).
 
 - [x] **0.1** Speculative scaffold removed; workspace emptied.
 - [x] **0.2** `ms-security-docs` created. `PLAN.md`, `CLAUDE.workspace.md`, `.gitignore` committed.
-      `~/programming/ms-security/CLAUDE.md` symlinked to `CLAUDE.workspace.md` so all four repos
+      `~/programming/ms-security/CLAUDE.md` symlinked to `CLAUDE.workspace.md` so all five repos
       inherit it by ancestor lookup.
       Published 2026-09-11 as **`pjfitzgibbons/contoso-health-partners`** (public). Local directory
       names serve the fiction, GitHub names serve discovery — see PLAN.md *Repo naming*.
@@ -28,7 +28,7 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
   - [x] **`.mcp.json` — Microsoft Learn MCP** (`https://learn.microsoft.com/api/mcp`, streamable
         http, no auth, no charge; verified against Microsoft docs). Written and committed
         2026-09-12. Approved and loaded 2026-09-12 (`enabledMcpjsonServers` in
-        `settings.local.json`); the 🔍 **R1** check below is still open.
+        `settings.local.json`); it closed ✅ **R1** on 2026-12-12.
   - [x] **`.mcp.json` — wp-blockmarkup MCP** (`npx wp-blockmarkup-mcp`, local process, no auth,
         no charge). Added 2026-09-22 for the W1 publish: it checks Gutenberg markup against the
         block schemas the site actually registers, rather than against the handbook. Unlike the
@@ -69,9 +69,9 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
   - [~] `.claude/rules/` — path-scoped, so each app's team culture loads only for its files.
         `blog-voice.md` (scoped to `blog/**`) written 2026-09-22; the per-app rules wait for the
         app repos to exist.
-  - [ ] **First MCP verification:** ask it 🔍 **R1** — does Azure SQL Database serverless
+  - [x] **First MCP verification:** ask it ✅ **R1** — does Azure SQL Database serverless
         auto-pause, and what is the current free-tier grant? Act 0's exit criterion is that the
-        server closes at least one 🔍 row.
+        server closes at least one 🔍 row. Closed 2026-12-12 — PLAN.md *R1 answer*.
 - [x] **0.4** Toolchain installed 2026-12-12: `az` 2.94.1, Bicep 0.49.2 (via `az`), .NET SDK 10 + 11,
       `sqlcmd` (Go) 1.11.0 (R5 closed; SeaQull evaluation is MSS-15). `.claude/settings.json` asks
       before any `az` command. `psql` deferred to Act 2.
@@ -127,16 +127,17 @@ looks badly wrong, say so and add a row — don't repair it.
 - **Never create a billable Azure resource without asking first**, and always state the expected
   cost. No budget is approved yet.
 - **Never put PHI in the identity provider.** Auth0 holds identifiers and authorization facts;
-  PHI stays in Postgres.
+  PHI stays in the app databases.
 - Prefer the Microsoft Learn MCP server over recalled knowledge for Azure specifics.
 
 ## Layout
 
-`~/programming/ms-security/` is a workspace, not a repo. It holds four independent repos:
+`~/programming/ms-security/` is a workspace, not a repo. It holds five independent repos:
 
 | Repo | Contents |
 |---|---|
 | `ms-security-docs` | Plan, blog drafts, ADRs, compliance matrix, runbooks |
+| `contoso-base-infra` | Bicep — subscription-wide guardrails and, from Act 7, the platform layer |
 | `caretasks` | TypeScript / Next.js — care-coordinator task tracker |
 | `patient-directory` | C# / ASP.NET Core — the Rolodex |
 | `referral-intake` | Python / FastAPI — intake forms |

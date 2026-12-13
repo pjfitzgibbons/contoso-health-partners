@@ -96,8 +96,8 @@ a **workspace, not a repo** — it holds the four clones plus the shared `CLAUDE
 |---|---|---|---|---|
 | `ms-security-docs` | Our repo. Plan, blog drafts, ADRs, compliance matrix, threat models, runbooks. | Markdown | now | Act 0 |
 | `patient-directory` | The Rolodex. Oldest, owned by the "enterprise" team, grudgingly ported forward. | C# / ASP.NET Core / EF Core / **SQL Server** | ~2016 | **Act 1** |
-| `referral-intake` | Escaped from the data team as a POC and became load-bearing. | Python / FastAPI / SQLModel / Postgres | ~2021 | **Act 2** |
-| `caretasks` | Care-coordinator task tracker. Contractor-built, newest, nobody left who wrote it. | TypeScript / Next.js / Prisma / Postgres | ~2024 | **Act 2** |
+| `referral-intake` | Escaped from the data team as a POC and became load-bearing. | Python / FastAPI / SQLModel / Postgres (**Neon**) | ~2021 | **Act 2** |
+| `caretasks` | Care-coordinator task tracker. Contractor-built, newest, nobody left who wrote it. | TypeScript / Next.js / Prisma / Postgres (**Neon**) | ~2024 | **Act 2** |
 
 **Repo naming.** Decided 2026-09-11. Local directory names serve the fiction; GitHub repo names
 serve discovery. They deliberately differ, which costs nothing and keeps `CLAUDE.md`, paths and the
@@ -109,6 +109,7 @@ story clean.
 | `patient-directory` | `contoso-patient-directory` | Act 1 |
 | `referral-intake` | `contoso-referral-intake` | Act 2 |
 | `caretasks` | `contoso-caretasks` | Act 2 |
+| `contoso-base-infra` | `contoso-base-infra` | Act 1 |
 
 Three rules: a shared **`contoso-`** prefix does the visual grouping, since GitHub has no folders;
 a shared **topic** (`contoso-health-partners`) does the actual discovery; and **the docs repo is the
@@ -128,11 +129,45 @@ Postgres; they were still recovering from the Access-to-SQL-Server migration. Ge
 matters beyond flavor:
 - 🏛 It makes **Entra authentication for Azure SQL** reachable in Act 1 — the best "Microsoft way"
   lesson available that early, and unreachable with Postgres.
-- It splits Act 7.2 into two genuinely different encryption stories: Azure SQL has TDE on by
-  default with CMK optional; Postgres does not work that way.
-- 🔍 **R1** It may *help* cost — Azure SQL serverless auto-pauses, which Postgres Flexible Server
-  cannot. Unverified; check before Act 1.1.
+- ✅ **R1** It helps cost — Azure SQL serverless auto-pauses after an idle delay and bills no
+  compute while paused, and the free tier grants 100,000 vCore-seconds a month per database.
+  ✅ **R2** Postgres Flexible Server can't: it has no serverless tier and no idle auto-pause, only a
+  manual stop that Azure undoes after seven days.
+
+**The two open-source apps stay on Postgres, hosted on Neon's free plan, not in Azure.** This is
+a deliberate compromise for dev-mode apps with only short-lived use. Neon's free plan gives each
+project 100 CU-hours of compute and 1 GB of storage a month. Compute scales to zero after 5 minutes
+idle, and at the monthly limit it suspends rather than bills, which makes it a hard spend ceiling.
+[Neon free-plan limits](https://neon.com/faqs/free-plan-limits-and-quotas).
+The cost is that Azure controls don't reach these two databases. Bicep doesn't build them, Azure
+Policy and budgets don't cover them, and they get no Entra or managed-identity sign-in, private
+endpoints, TDE/CMK or Azure diagnostic logs. That gap is small: the Bicep configuration for Azure
+SQL is still exercised by `patient-directory` and by the later SQL Server databases. Synthetic data
+means no BAA is needed (R3).
+- **Scale-to-zero needs no setup on Free.** It is always on with a fixed 5-minute timeout, and only
+  paid plans can disable it or change it (`suspend_timeout_seconds`). A compute counts as idle
+  after 5 minutes with no active queries. The next query wakes it in a few hundred milliseconds,
+  with slower first queries while memory warms up.
+  [Scale to zero](https://neon.com/docs/introduction/scale-to-zero),
+  [Compute lifecycle](https://neon.com/docs/introduction/compute-lifecycle#scale-to-zero),
+  [Configuration guide](https://neon.com/docs/guides/scale-to-zero-guide).
+- **What keeps it awake:** a connection left idle in a transaction, logical replication with Neon
+  as the publisher while a subscriber is connected, and computes larger than 16 CU. Neon's docs
+  don't say whether a pool of idle connections with no queries blocks suspension.
+- **The apps must reconnect.** A suspend closes connections and drops session state (prepared
+  statements, temp tables), so both apps need clean reconnect handling. The mechanism for each
+  stack is still unchosen.
+- **How to verify it:** the console's Branches page shows each compute as Active or Idle. Leave the
+  app untouched for more than 5 minutes, check that it shows Idle, then make one request and check
+  that it wakes.
 - It breaks the "three identical Postgres servers" symmetry, which is more realistic, not less.
+
+**Local development** for `patient-directory` uses the Azure SQL Database container
+(`mcr.microsoft.com/mssql/azure-sql-db-server`, public preview, native ARM64), which runs the Azure
+SQL Database engine rather than SQL Server.
+[Quickstart](https://learn.microsoft.com/azure/azure-sql/database/azure-sql-database-container-quickstart?view=azuresql#what-is-the-azure-sql-database-container).
+The container uses SQL authentication only and has no backups, so Entra auth and restore drills
+need the cloud database.
 
 **Config resolution drove the repo layout.** `CLAUDE.md` loads from the working directory *and
 every directory above it*, so a workspace-level file is inherited by all four repos for free.
@@ -143,6 +178,13 @@ per repo.
 **Infra starts deliberately duplicated.** In Acts 1–2 each app repo carries its own `infra/`
 Bicep, diverging in style, because that is what actually happens. Extracting a shared platform
 layer in Act 7 is itself a lesson, and a post.
+
+**Subscription-wide infrastructure has its own repo from day one.** Decided 2026-12-12. Anything
+scoped above a single app — budgets, Azure Policy assignments, and later management groups and the
+platform layer — lives in `contoso-base-infra`, never in an app repo or the docs hub. That is how
+an enterprise separates the platform team's code from the app teams'. Act 7's extraction moves
+duplicated app infrastructure *into* this repo. It is the one exception to the naming split above:
+its local directory and GitHub repo are both `contoso-base-infra`.
 
 **Environments: `test` and `prod` per app. That is all.** Decided 2026-09-11. No dev tier, no
 staging, no ephemeral PR environments — a mid-size org with three inherited apps does not have a
@@ -363,16 +405,19 @@ Naive on purpose: a connection string in app settings, a local users table, no M
   **Cost guardrails before creating anything** — and 🏛 the guardrail hierarchy, because the
   obvious answer is the weakest one:
   1. **Azure budgets do not stop spend.** They are a notification, not a control. Set them
-     anyway; understand what they are. 🔍 **R10** — the entire cost strategy rests on this being
-     true, so it gets checked rather than assumed.
+     anyway; understand what they are. ✅ **R10** — confirmed: budgets never stop resources, and
+     the only built-in spend stop is the free account's spending limit, which ends at upgrade.
+     Built in `contoso-base-infra/guardrails/`.
   2. **Teardown is the primary control.** Act 1's own verification already requires that the
      resource group can be destroyed and rebuilt from Bicep alone. Once that is true, the cheapest
      environment is a deleted one — and teardown validates the Bicep every time it's used. `test`
      environments live only while in use.
   3. **A minimal Azure Policy, pulled forward from Act 7.5** — deny expensive SKUs and non-approved
-     regions. Preventive, not reactive. Front-loads the deepest Microsoft-philosophy point in the
+     regions. Preventive, not reactive. Built in `contoso-base-infra/guardrails/` from three
+     built-in definitions: allowed locations, allowed resource group locations, allowed VM sizes. Front-loads the deepest Microsoft-philosophy point in the
      project rather than stranding it in Act 7.
-  4. **SKU choice with hard ceilings.** 🔍 **R1**, 🔍 **R2**.
+  4. **SKU choice with hard ceilings.** ✅ **R1** (free-tier `AutoPause` is a hard compute ceiling),
+     ✅ **R2** (Postgres has no equivalent ceiling).
 - **1.2** 🏛 **The Azure mental model**, the core teaching moment of the Act. Entra tenant →
   subscription → resource group → resource. Everything is a resource with a resource ID; the
   portal, the CLI and Bicep are all just clients of **Azure Resource Manager**. ARM is declarative
@@ -451,9 +496,11 @@ scratch, policy denies a deliberately oversized SKU.
 
 Era order: `referral-intake` (2021), then `caretasks` (2024).
 
-- **2.1** `referral-intake`: FastAPI template on Azure Database for PostgreSQL. Homegrown JWT,
-  bcrypt, superuser from an env var, a generous token expiry nobody revisited.
-- **2.2** `caretasks`: Next.js + Prisma on its own Postgres. Credentials login bolted on.
+- **2.1** `referral-intake`: FastAPI template, running locally on its shipped Postgres first,
+  then pointed at its own Neon project. Homegrown JWT, bcrypt, superuser from an env var, a
+  generous token expiry nobody revisited.
+- **2.2** `caretasks`: Next.js + Prisma, running locally on its shipped Postgres first, then pointed
+  at its own Neon project. Credentials login bolted on.
 - **2.3** Each app gets its **own** resource group, database server, deploy pipeline, users table,
   and its own `test` + `prod` pair. Nothing shared.
 
@@ -528,9 +575,9 @@ Era order: `referral-intake` (2021), then `caretasks` (2024).
 - **2.7** **The Coordinator Console** — `caretasks` builds it, last and deliberately. The newest
   team is enterprise-minded and keen to build something impressive on their platform, and by 2024
   the other two apps already exist to read from. A care coordinator's "my day" view joining:
-  - open tasks (`caretasks` own Postgres)
-  - patient demographics (`patient-directory`'s SQL Server)
-  - pending referrals (`referral-intake`'s Postgres)
+  - open tasks (`caretasks`'s own database)
+  - patient demographics (`patient-directory`'s database)
+  - pending referrals (`referral-intake`'s database)
 
   The naive implementation is the one that actually happens — and it is **inconsistent**, because
   the two upstreams offer different affordances:
@@ -922,12 +969,29 @@ Where the duplicated per-app infrastructure becomes a real platform layer.
   settings. 🏛 Managed identity is the biggest philosophical difference in how Azure wants you to
   authenticate workloads — there is no secret to leak. Act 1.5's Entra auth for Azure SQL was the
   first taste; this is the full meal.
-- **7.2** **Encryption at rest — two different stories, which is why the SQL Server choice earns
-  its keep.** Azure SQL: TDE on by default, CMK optional, what CMK actually buys and what it costs
-  operationally. Postgres: a different model with different defaults. Plus TLS enforcement and
+  - **The Neon connection strings are the exception.** Neon has no managed-identity sign-in, so
+    `referral-intake` and `caretasks` still need a password. Each connection string lives as a Key
+    Vault secret. The app's managed identity reads it (**Key Vault Secrets User** role) through a
+    Key Vault reference, so no secret value sits in an app setting. Both hosting options support
+    this:
+    App Service uses `@Microsoft.KeyVault(SecretUri=…)`
+    ([App Service](https://learn.microsoft.com/azure/app-service/app-service-key-vault-references#grant-your-app-access-to-a-key-vault)),
+    and Container Apps uses a `keyVaultUrl` secret bound with `secretref:`
+    ([Container Apps](https://learn.microsoft.com/azure/container-apps/manage-secrets#reference-secret-from-key-vault)).
+    The secret still exists and can leak, unlike a managed-identity database login, and the
+    control matrix records it that way. The vault lives in the torn-down resource group, so setup
+    writes the secret again on every run.
+  - **Local development doesn't use Key Vault.** The app reads the same `DATABASE_URL` either way.
+    Locally, it comes from a gitignored `.env` that holds either the Docker Postgres string or the
+    Neon string. The Neon project survives Azure teardown, so the `.env` string stays valid, and a
+    Neon password reset means updating both `.env` and the Key Vault secret.
+- **7.2** **Encryption at rest — two different stories.** Azure SQL: TDE on by default, CMK
+  optional, what CMK actually buys and what it costs operationally. Neon: whatever the vendor
+  provides, recorded as a vendor-managed control (🔍 **R17**). Plus TLS enforcement and
   column-level encryption for the most sensitive PHI.
-- **7.3** **Network**: VNet integration, private endpoints, databases off the public internet
-  entirely, Front Door and WAF. **The Act 1.7 IP allowlist gets replaced by real edge controls
+- **7.3** **Network**: VNet integration, private endpoints, the Azure SQL databases off the public
+  internet entirely, Front Door and WAF. The Neon databases sit outside Azure's network, so their
+  network restriction is whatever Neon offers (🔍 **R17**). **The Act 1.7 IP allowlist gets replaced by real edge controls
   here** — and the control-matrix row that called it scaffolding gets closed out honestly.
 - **7.4** **Workload identity**: GitHub Actions → Azure via OIDC federation. No stored cloud
   credentials anywhere.
@@ -937,6 +1001,13 @@ Where the duplicated per-app infrastructure becomes a real platform layer.
   than *audited after the fact*.
 - **7.6** Backup, DR, RPO/RTO, and an actually-tested restore — **including who may restore, and to
   where**, which is the control that Act 2.5's nightly cron so thoroughly lacked.
+  - **The Azure SQL restore drill costs money.** A restore always creates a new database, and the
+    free tier applies only to new databases created as free, never to a restored one
+    ([free tier limitations](https://learn.microsoft.com/azure/azure-sql/database/free-tier?view=azuresql#considerations-and-limitations)).
+    The drill falls under the "ask before creating a billable resource" rule: state the expected
+    cost, run the drill, verify, then delete the restored database straight away. With
+    `AutoPause`, the source database's point-in-time restore window is 7 days
+    ([FAQ](https://learn.microsoft.com/azure/azure-sql/database/free-tier-faq?view=azuresql#which-features-and-configurations-aren-t-supported)).
 
 **📝 Post 8:** *From three snowflakes to a platform*
 **⏸ Checkpoint:** control matrix re-run; gaps closed or consciously accepted.
@@ -994,8 +1065,8 @@ How we know each Act actually worked:
   what-if` reports **no changes** against deployed state, proving the Bicep is the source of truth.
   The resource group can be deleted and rebuilt from Bicep alone. A budget alert fires on a test
   threshold. Azure Policy blocks a deliberately oversized SKU.
-- **Act 2** — Three apps, three distinct login flows, three databases (one SQL Server, two
-  Postgres). An account in one app demonstrably cannot authenticate to another. Each app's
+- **Act 2** — Three apps, three distinct login flows, three databases (one Azure SQL, two
+  Postgres on Neon). An account in one app demonstrably cannot authenticate to another. Each app's
   enumeration path is reproducible. The Coordinator Console renders a joined view, and its
   database reads are attributable to nobody.
 - **Act 3** — Control matrix reviewed line by line; every "gap" row traceable to a specific
@@ -1009,9 +1080,10 @@ How we know each Act actually worked:
 - **Act 6** — Take one user action and produce the complete evidence chain: app audit row → IdP
   log → Log Analytics → immutable archive. Demonstrate that a prior value cannot be obscured and
   an audit row cannot be deleted.
-- **Act 7** — Databases unreachable from the public internet (proven). No secret in any app
-  setting. The Act 1.7 allowlist is gone, replaced by real controls. Restore from backup succeeds,
-  and an unauthorized restore is blocked.
+- **Act 7** — Azure SQL databases unreachable from the public internet (proven). No secret in any app
+  setting. The Act 1.7 allowlist is gone, replaced by real controls. An Azure SQL restore from backup
+  succeeds, and an unauthorized restore is blocked. Neon restore is a vendor-managed control
+  (🔍 **R17**).
 - **Act 8** — Traceability matrix links each requirement to a test and to evidence.
 
 ---
@@ -1025,8 +1097,8 @@ first, and Act 0's verification criterion is that it closes at least one row.
 
 | # | Question | Blocks | Source |
 |---|---|---|---|
-| **R1** | Azure SQL serverless auto-pause behavior, and the current free-tier grant | Act 1.1 cost model, Act 1.5 SKU choice | Learn MCP |
-| **R2** | Azure Database for PostgreSQL Flexible Server stop/start window | Act 1.1, Act 2 cost model | Learn MCP |
+| **R1** | Azure SQL serverless auto-pause behavior, and the current free-tier grant | Act 1.1 cost model, Act 1.5 SKU choice | ✅ Closed by Learn MCP — see [R1 answer](#r1-answer) |
+| **R2** | Azure Database for PostgreSQL Flexible Server stop/start window | Act 1.1, Act 2 cost model | ✅ Closed by Learn MCP — see [R2 answer](#r2-answer) |
 | **R3** | Microsoft BAA coverage and the in-scope Azure service list | Act 3.3, Act 4.2, and service selection in Acts 6–7. **Not a gate on Act 1** — synthetic data means no BAA is ever required here | Learn MCP |
 | **R4** | Azure platform-level DDoS protection (always-on, free?) vs DDoS Protection Network tier pricing | Act 1.7, Act 7.3 | Learn MCP |
 | **R5** | Current recommended SQL Server client tooling now that Azure Data Studio is retired | Act 0.4 | ✅ Closed by Learn MCP. Azure Data Studio retired 2026-02-28; Microsoft's replacement is VS Code with the MSSQL extension ([ADS retirement](https://learn.microsoft.com/sql/tools/whats-happening-azure-data-studio?view=sql-server-ver17#replacement-options)). This project does not use VS Code, so the client is `sqlcmd` (Go), installed with `brew install sqlcmd` ([install](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-download-install?view=sql-server-ver17#download-and-install-sqlcmd-go)). The Orca plugin SeaQull, which signs in with Entra ID, is evaluated in MSS-15 |
@@ -1043,7 +1115,109 @@ first, and Act 0's verification criterion is that it closes at least one row.
 | **R24** | Whether **21 CFR Part 606 recordkeeping** binds a transfusion-only service independently of Part 607 registration. § 607.65(f) is a *registration* exemption; Part 606 applicability runs through its own scope provisions | Act 3.3; sizes the Contoso blood-program fiction | eCFR Part 606 scope, § 606.3 |
 | **R25** | If Contoso has a blood program, **CLIA (42 CFR Part 493)** layers a second records regime on Part 606. Scope and record requirements | Act 3.3; Act 3.4 matrix columns | eCFR 42 CFR 493; CMS |
 | **R9** | Standard audit procedure for termination sampling and access recertification — sample sizes, evidence accepted | Act 3.2, Act 8.3 | Audit guidance |
-| **R10** | Confirm Azure budgets alert but do not enforce, and identify what *does* hard-stop spend (if anything) | Act 1.1 — the whole cost strategy | Learn MCP |
+| **R17** | Neon's security controls: encryption at rest, TLS enforcement, network restriction (IP allow-listing on the free plan?), backup/restore, audit or log export | Act 6 evidence chain, Act 7.2, Act 7.3, Act 7 verification | Neon docs |
+| **R10** | Confirm Azure budgets alert but do not enforce, and identify what *does* hard-stop spend (if anything) | Act 1.1 — the whole cost strategy | ✅ Closed by Learn MCP — see [R10 answer](#r10-answer) |
+
+### R1 answer
+
+Closed by the Microsoft Learn MCP server, the first row it closed.
+
+- **Auto-pause.** A General Purpose serverless database pauses when it has zero sessions and zero
+  user CPU for the whole auto-pause delay. The delay defaults to 60 minutes, its minimum is 15,
+  its maximum is 10,080 (7 days), and `-1` disables it. While paused, compute costs nothing and
+  only storage is billed. Resume takes about a minute. Sources:
+  [serverless overview](https://learn.microsoft.com/azure/azure-sql/database/serverless-tier-overview?view=azuresql#overview),
+  [auto-pause](https://learn.microsoft.com/azure/azure-sql/database/serverless-tier-auto-pause-resume?view=azuresql#auto-pause),
+  [latency](https://learn.microsoft.com/azure/azure-sql/database/serverless-tier-auto-pause-resume?view=azuresql#latency).
+- **What stops it pausing.** Any open connection, including an idle SSMS or VS Code session or an
+  app connection pool. Also geo-replication, failover groups, long-term backup retention and DNS
+  aliases. Act 1 must not enable LTR on this database.
+  [Features that prevent auto-pause](https://learn.microsoft.com/azure/azure-sql/database/serverless-tier-auto-pause-resume?view=azuresql#auto-pause).
+- **Free-tier grant.** Each free database gets 100,000 vCore-seconds of compute, 32 GB of data and
+  32 GB of backup storage every month for the lifetime of the subscription. The allowance resets
+  on the first of each calendar month and unused seconds don't carry over. A subscription can have
+  up to 10 free databases. It is General Purpose serverless with no SLA.
+  [Free tier](https://learn.microsoft.com/azure/azure-sql/database/free-tier?view=azuresql),
+  [FAQ](https://learn.microsoft.com/azure/azure-sql/database/free-tier-faq?view=azuresql#free-tier-and-eligibility).
+- **The hard ceiling for Act 1.1 item 4.** Created with `--use-free-limit true
+  --free-limit-exhaustion-behavior AutoPause`, the database pauses until next month once the grant
+  runs out, so it can't bill compute. This is a real spend stop at the SKU level, unlike budgets
+  (✅ **R10**). Switching to `BillOverUsage` can't be undone. Leaving out `--use-free-limit`
+  creates a billable database. On free databases the idle delay is fixed at 15 minutes.
+  [Considerations and limitations](https://learn.microsoft.com/azure/azure-sql/database/free-tier?view=azuresql#considerations-and-limitations),
+  [Create a database](https://learn.microsoft.com/azure/azure-sql/database/free-tier?view=azuresql#create-a-database).
+- **Constraints on the teardown model.** The free tier applies only to a new database, so a
+  restored or converted database can't use it. After you delete a free database, its slot can take
+  up to an hour to become free again. With `AutoPause`, a free database is capped at 4 vCores and
+  32 GB, keeps point-in-time restore for 7 days, uses locally redundant backups only, and can't
+  join an elastic pool or failover group. This matters for Act 7's restore drill.
+  [FAQ — unsupported features](https://learn.microsoft.com/azure/azure-sql/database/free-tier-faq?view=azuresql#which-features-and-configurations-aren-t-supported).
+
+### R2 answer
+
+Closed by the Microsoft Learn MCP server. Azure Database for PostgreSQL Flexible Server has
+**no auto-pause.** The **General Purpose** that R1 refers to is an Azure SQL Database service tier.
+Postgres also has a tier called General Purpose, but it is a different product with no serverless
+option.
+
+- **No serverless tier.** Flexible Server offers three provisioned tiers: Burstable, General
+  Purpose and Memory Optimized. None of them scales or pauses on idle.
+  [Compute options](https://learn.microsoft.com/azure/postgresql/compute-storage/concepts-compute).
+- **Manual stop only.** Stopping the server ends compute billing immediately; storage is still
+  billed. Azure starts the server again automatically after seven days, and it can also start a
+  stopped server briefly for monthly maintenance.
+  [Overview — stop and start](https://learn.microsoft.com/azure/postgresql/overview#stop-and-start-server-to-lower-tco),
+  [Limits — stop/start](https://learn.microsoft.com/azure/postgresql/configure-maintain/concepts-limits#stopstart-operations),
+  [Stop a server](https://learn.microsoft.com/azure/postgresql/configure-maintain/how-to-stop-server#steps-to-stop-a-server).
+- **Scheduled stop/start** uses automation tasks, which are Logic Apps workflows billed on the
+  Consumption plan.
+  [Automation tasks](https://learn.microsoft.com/azure/postgresql/integration/create-automation-tasks).
+- **Free grant.** The free account includes 750 hours a month of Burstable B1MS, 32 GB of storage
+  and 32 GB of backup storage for 12 months. Unlike the Azure SQL grant, it doesn't last for the
+  lifetime of the subscription. Learn names no setting that stops billing at the limit.
+  [Free account](https://learn.microsoft.com/azure/postgresql/configure-maintain/how-to-deploy-on-azure-free-account).
+- **Consequence for Act 2.** The two Postgres apps don't use Azure Database for PostgreSQL; they
+  run on Neon's free plan, which has a hard ceiling (see the Neon paragraph under *`patient-directory` is SQL Server, not Postgres*).
+
+### R10 answer
+
+Closed by the Microsoft Learn MCP server. Budgets notify and never stop spend. The free account's
+spending limit is the only account-level stop, and it ends when the account is upgraded.
+
+- **Budgets don't enforce.** "Resources aren't affected, and your consumption isn't stopped."
+  Cost data arrives 8–24 hours late, budgets are evaluated every 24 hours, and email goes out
+  within an hour of evaluation, so an alert can trail the spend by more than a day. A new
+  subscription can wait up to 48 hours before budgets work at all.
+  [Create and manage budgets](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets).
+- **A budget can trigger an action group** at subscription or resource group scope, which can run
+  automation to stop resources. That is a reactive stop with the same day-or-more lag.
+  [Trigger an action group](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets#trigger-an-action-group).
+- **The spending limit is the only account-level stop.** It is on by default for the free account,
+  equals the credit (USD 200), and can't be changed, only removed. When the credit runs out,
+  deployed services are disabled for the rest of the billing period: VMs are stopped and
+  deallocated and storage becomes read-only. Pay-as-you-go subscriptions can't have one.
+  [Azure spending limit](https://learn.microsoft.com/azure/cost-management-billing/manage/spending-limit).
+- **The free account's stop expires at 30 days.** The credit lasts 30 days, after which Azure
+  disables the subscription. Continuing means upgrading to pay-as-you-go, which removes the
+  spending limit. Resources that were disabled for running out of credit come back on upgrade and
+  start billing.
+  [Reactivate a disabled subscription](https://learn.microsoft.com/azure/cost-management-billing/manage/subscription-disabled#your-credit-is-expired),
+  [Upgrade](https://learn.microsoft.com/azure/cost-management-billing/manage/upgrade-azure-subscription).
+- **What hard-stops spend after the upgrade.** Nothing at the account level. Three controls remain:
+  Azure Policy `deny`, which rejects a non-compliant request with `403` before it reaches the
+  resource provider; SKU-level ceilings such as Azure SQL's free-tier `AutoPause` (R1); and
+  teardown.
+  [Deny effect](https://learn.microsoft.com/azure/governance/policy/concepts/effect-deny).
+- **Free-tier boundaries.** USD 200 credit for 30 days, any service except third-party Marketplace
+  purchases. Then 12 months of limited quantities of some services, such as 750 hours a month of
+  B1s, B2pts v2 or B2ats v2 VMs, plus always-free services. Free quantities reset monthly and don't
+  roll over; usage beyond them bills at pay-as-you-go rates. The Azure SQL grant (R1) lasts the
+  life of the subscription; the Postgres grant (R2) lasts 12 months.
+  [Create free services](https://learn.microsoft.com/azure/cost-management-billing/manage/create-free-services),
+  [Avoid charges](https://learn.microsoft.com/azure/cost-management-billing/manage/avoid-charges-free-account).
+- **Consequence for Act 1.1.** The guardrail hierarchy stands as written: budgets for notice,
+  Policy and SKU ceilings for prevention, teardown as the primary control. The VM-size allow-list
+  in `contoso-base-infra/guardrails/` is the three free-account sizes above.
 
 ## Sources
 
