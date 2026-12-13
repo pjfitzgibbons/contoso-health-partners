@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for no_ai_attribution.py: no AI authorship, and an Assisted-by trailer
-on every commit Claude makes (the Linux kernel's rule).
+"""Tests for no_ai_attribution.py: no commit or PR description names an AI.
 
 Run:  python3 .claude/hooks/test_no_ai_attribution.py
 
@@ -24,68 +23,47 @@ import no_ai_attribution as hook  # noqa: E402
 
 HOOK = Path(hook.__file__)
 
-TRAILER = "Assisted-by: Claude:claude-opus-5-5"
+AI_CO_AUTHOR = "Co-Authored-By: Claude <noreply@anthropic.com>"
 
 ALLOW = [
-    ("commit with trailer", f'git commit -m "Act 0.3: attribution hook" -m "{TRAILER}"'),
-    ("trailer with tools", 'git commit -m "Fix" -m "Assisted-by: Claude:claude-opus-5-5 coccinelle sparse"'),
-    ("human co-author", f'git commit -m "Fix" -m "Co-Authored-By: Jane Doe <jane@example.com>" -m "{TRAILER}"'),
-    ("human sign-off", f'git commit -m "Fix" -m "{TRAILER}" -m "Signed-off-by: Jane Doe <jane@example.com>"'),
-    ("trailer in heredoc", f"git commit -m \"$(cat <<'M'\nAct 0.3: hook\n\n{TRAILER}\nM\n)\""),
+    ("plain commit", 'git commit -m "Act 0.3: attribution hook"'),
+    ("human co-author", 'git commit -m "Fix" -m "Co-Authored-By: Jane Doe <jane@example.com>"'),
+    ("human sign-off", 'git commit -m "Fix" -m "Signed-off-by: Jane Doe <jane@example.com>"'),
+    ("human assisted-by", 'git commit -m "Fix" -m "Assisted-by: Jane Doe <jane@example.com>"'),
+    ("message in heredoc", "git commit -m \"$(cat <<'M'\nAct 0.3: hook\n\nCloses MSS-1\nM\n)\""),
+    ("stdin heredoc", "git commit -F - <<'M'\nFix\nM"),
     ("unrelated command", "ls -la && echo Co-Authored-By: Claude"),
     ("amend no-edit", "git commit --amend --no-edit"),
-    ("reuse message", "git commit -C HEAD"),
-    ("fixup with trailer", f'git commit --fixup abc1234 -m "{TRAILER}"'),
-    ("stdin heredoc", f"git commit -F - <<'M'\nFix\n\n{TRAILER}\nM"),
-    ("two commits, both with trailer", f'git commit -m "A" -m "{TRAILER}" && git commit -m "B" -m "{TRAILER}"'),
     ("prose in heredoc", "python3 - <<'PY'\ns=\"if it is a `git commit` whose text carries `Co-Authored-By: Claude`\"\nPY"),
     ("committer in prose", 'echo "the git committer said Co-Authored-By: Claude"'),
     ("gh pr view", "gh pr view 1 --json body | grep Claude-Session"),
-    ("pr needs no trailer", 'gh pr create --title x --body "Closes #6"'),
-    ("gt create with trailer", f'gt create -am "Fix" -m "{TRAILER}"'),
-    ("jj commit with trailer", f'jj commit -m "Fix" -m "{TRAILER}"'),
-    ("jj -R repo describe with trailer", f'jj -R /tmp/x describe -m "Fix" -m "{TRAILER}"'),
-    ("hg commit with trailer", f'hg commit -m "Fix" -m "{TRAILER}"'),
-    ("gt submit needs no trailer", "gt submit --stack"),
+    ("plain pr", 'gh pr create --title x --body "Closes #6"'),
+    ("gt create", 'gt create -am "Fix"'),
+    ("gt modify keeping its message", "gt modify"),
+    ("jj commit", 'jj commit -m "Fix"'),
+    ("jj -R repo describe", 'jj -R /tmp/x describe -m "Fix"'),
+    ("hg commit", 'hg commit -m "Fix"'),
+    ("gt submit", "gt submit --stack"),
     ("jj log is not a commit", "jj log -r @"),
 ]
 
-# Every commit verb outside git, verified as a bypass before the hook knew it.
-OTHER_VCS_COMMITS = [
-    ("gt create", 'gt create -am "Fix"'),
-    ("gt modify", 'gt modify -m "Fix"'),
-    ("gt modify keeping its message", "gt modify"),
-    ("jj commit", 'jj commit -m "Fix"'),
-    ("jj describe", 'jj describe -m "Fix"'),
-    ("hg commit", 'hg commit -m "Fix"'),
-    ("--no-edit exempts git only", 'jj commit -m "Fix" --no-edit'),
-]
-
-# Commits Claude makes must record the AI as the generator.
-MISSING_TRAILER = [
-    ("plain commit", 'git commit -m "Act 0.3: attribution hook"'),
-    ("agent without model", 'git commit -m "Fix" -m "Assisted-by: Claude"'),
-    ("chained commit", 'git add -A && git commit -m "Fix"'),
-    ("fixup", "git commit --fixup abc1234"),
-    ("squash", "git commit --squash abc1234"),
-    ("trailer before the commit", f'echo "{TRAILER}" && git commit -m "Fix"'),
-    ("trailer after the commit", f'git commit -m "Fix" && echo "{TRAILER}"'),
-    ("trailer on the next line", f'git commit -m "Fix"\necho "{TRAILER}"'),
-    ("later reuse doesn't exempt", 'git commit -m "Fix" && git commit --amend --no-edit'),
-    ("second commit bare", f'git commit -m "A" -m "{TRAILER}"; git commit -m "B"'),
-]
-
 BLOCK = [
-    ("co-author beside trailer", f'git commit -m "Fix" -m "{TRAILER}" -m "Co-Authored-By: Claude <noreply@anthropic.com>"'),
-    ("claude sign-off", f'git commit -m "Fix" -m "{TRAILER}" -m "Signed-off-by: Claude <noreply@anthropic.com>"'),
-    ("claude co-author", 'git commit -m "Fix" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"'),
+    ("claude co-author", f'git commit -m "Fix" -m "{AI_CO_AUTHOR}"'),
+    ("claude sign-off", 'git commit -m "Fix" -m "Signed-off-by: Claude <noreply@anthropic.com>"'),
+    ("model assisted-by", 'git commit -m "Fix" -m "Assisted-by: Claude:claude-opus-5-5"'),
+    ("kernel-style assisted-by", 'git commit -m "Fix" -m "Assisted-by: LLM coccinelle"'),
     ("claude-session heredoc", 'git commit -m "$(cat <<\'M\'\nAct 0.3: hook\n\nClaude-Session: https://claude.ai/code/session_abc\nM\n)"'),
     ("gh pr generated-with", 'gh pr create --title x --body "🤖 Generated with [Claude Code](https://claude.com/claude-code)"'),
+    ("gh pr assisted-by", 'gh pr edit 1 --body "Fix\n\nAssisted-by: Claude:claude-opus-5-5"'),
     ("chained after &&", 'git add -A && git commit -m "x" -m "Claude-Session: y"'),
-    ("git -C path commit", 'git -C /tmp/x commit -m "x" -m "Co-Authored-By: Claude <noreply@anthropic.com>"'),
+    ("git -C path commit", f'git -C /tmp/x commit -m "x" -m "{AI_CO_AUTHOR}"'),
     ("commit on second line", 'cd /tmp\ngit commit -m "Generated with Claude Code"'),
     ("inside $( )", 'x=$(git commit -m "claude.ai/code/session_1")'),
-    ("jj co-author", f'jj commit -m "Fix" -m "{TRAILER}" -m "Co-Authored-By: Claude <noreply@anthropic.com>"'),
+    ("gt create co-author", f'gt create -am "Fix" -m "{AI_CO_AUTHOR}"'),
+    ("gt modify co-author", f'gt modify -m "Fix" -m "{AI_CO_AUTHOR}"'),
+    ("jj commit co-author", f'jj commit -m "Fix" -m "{AI_CO_AUTHOR}"'),
+    ("jj describe co-author", f'jj describe -m "Fix" -m "{AI_CO_AUTHOR}"'),
+    ("hg commit co-author", f'hg commit -m "Fix" -m "{AI_CO_AUTHOR}"'),
     ("gt submit generated-with", 'gt submit --body "Generated with Claude Code"'),
 ]
 
@@ -101,37 +79,16 @@ class RuleTests(unittest.TestCase):
     def test_blocks(self):
         for label, command in BLOCK:
             with self.subTest(label):
-                self.assertTrue(hook.should_block(command), label)
+                self.assertEqual(hook.violation(command), hook.BLOCKED_AUTHORSHIP, label)
 
-    def test_blocks_missing_trailer(self):
-        for label, command in MISSING_TRAILER:
-            with self.subTest(label):
-                self.assertEqual(hook.violation(command), hook.BLOCKED_MISSING, label)
-
-    def test_other_vcs_commits_need_trailer(self):
-        for label, command in OTHER_VCS_COMMITS:
-            with self.subTest(label):
-                self.assertEqual(hook.violation(command), hook.BLOCKED_MISSING, label)
-
-    def test_authorship_wins_over_missing_trailer(self):
-        """A message with both faults reports the authorship one."""
-        command = 'git commit -m "Fix" -m "Co-Authored-By: Claude <noreply@anthropic.com>"'
-        self.assertEqual(hook.violation(command), hook.BLOCKED_AUTHORSHIP)
-
-    def test_blocks_message_file(self):
+    def test_message_file(self):
         """git commit -F hides the message in a file; the file is read."""
         with tempfile.TemporaryDirectory() as tmp:
-            Path(tmp, "msg.txt").write_text(f"Msg\n\n{TRAILER}\nCo-Authored-By: Claude <noreply@anthropic.com>\n")
-            self.assertTrue(hook.should_block("git commit -F msg.txt", cwd=tmp))
-            self.assertTrue(hook.should_block(f"git commit -F {tmp}/msg.txt"))
-
-    def test_message_file_trailer(self):
-        """A trailer inside a -F file counts; a file without one is blocked."""
-        with tempfile.TemporaryDirectory() as tmp:
-            Path(tmp, "good.txt").write_text(f"Msg\n\n{TRAILER}\n")
-            Path(tmp, "bare.txt").write_text("Msg\n")
-            self.assertFalse(hook.should_block("git commit -F good.txt", cwd=tmp))
-            self.assertEqual(hook.violation("git commit -F bare.txt", cwd=tmp), hook.BLOCKED_MISSING)
+            Path(tmp, "ai.txt").write_text(f"Msg\n\n{AI_CO_AUTHOR}\n")
+            Path(tmp, "plain.txt").write_text("Msg\n")
+            self.assertTrue(hook.should_block("git commit -F ai.txt", cwd=tmp))
+            self.assertTrue(hook.should_block(f"git commit -F {tmp}/ai.txt"))
+            self.assertFalse(hook.should_block("git commit -F plain.txt", cwd=tmp))
 
 
 class ProcessTests(unittest.TestCase):

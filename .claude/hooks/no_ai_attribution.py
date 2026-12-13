@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""PreToolUse hook (matcher: Bash). Enforces the Linux kernel's rule for AI
-assistance on git commits and PR descriptions.
+"""PreToolUse hook (matcher: Bash). Keeps AI authorship out of change records.
 
-An AI is never an author. Only the human who reviewed the change can sign it
-off and take responsibility for it, so no Co-Authored-By, Signed-off-by or
-"Generated with" line may name an AI. The AI is recorded as the tool that
-generated the work, with an Assisted-by trailer, and every commit Claude makes
-must carry one:
+An AI is never an author and never signs. Only the human who reviewed the
+change can take responsibility for it, so no Co-Authored-By, Signed-off-by,
+Assisted-by or "Generated with" line may name an AI in a commit or a PR
+description. AI use is disclosed once, in the repo's README.
 
-    Assisted-by: AGENT_NAME:MODEL_VERSION [TOOL1] [TOOL2]
-
-Source: https://docs.kernel.org/process/coding-assistants.html
+The Linux kernel's rule: "AI agents MUST NOT add Signed-off-by tags."
+https://docs.kernel.org/process/coding-assistants.html#signed-off-by-and-developer-certificate-of-origin
+The kernel also dropped its Assisted-by tag (commit 1e035297ffda, 2026-10-14),
+so no per-commit AI tag is required here either.
 
 A CLAUDE.md rule says so; this hook enforces it. Context might be ignored;
 enforcement cannot.
@@ -24,7 +23,6 @@ which then rewrites the message.
 
 import json
 import re
-import shlex
 import sys
 from pathlib import Path
 
@@ -34,17 +32,15 @@ from pathlib import Path
 COMMAND_POSITION = r"(?:^|[;&|(]\s*|\$\(\s*)"
 GLOBAL_OPTIONS = r"(?:\s+-\S+(?:\s+[^-\s]\S*)?)*"  # git -C <path>, jj -R <repo>, --no-pager
 
-# Every tool verb that writes a commit message, so every one needs the trailer.
-# The list is closed: a commit verb missing from it is a bypass.
-COMMIT_VERBS = {
+# Every tool verb that writes a commit message or a PR description.
+# The list is closed: a verb missing from it is a bypass.
+CHANGE_RECORD_VERBS = {
     "git": ("commit",),
-    "gt": ("create", "modify"),  # Graphite
+    "gt": ("create", "modify", "submit"),  # Graphite; submit writes PR descriptions
     "jj": ("commit", "describe"),  # Jujutsu; describe rewrites a message
     "hg": ("commit",),  # Mercurial
+    "gh": ("pr create", "pr edit"),
 }
-
-# Verbs that write a PR description. Checked for AI authorship; no trailer needed.
-PR_VERBS = {"gh": ("pr create", "pr edit"), "gt": ("submit",)}
 
 
 def invocation_pattern(verbs_by_tool: dict[str, tuple[str, ...]]) -> re.Pattern:
@@ -56,56 +52,36 @@ def invocation_pattern(verbs_by_tool: dict[str, tuple[str, ...]]) -> re.Pattern:
     return re.compile(COMMAND_POSITION + r"(?:" + "|".join(alternatives) + r")(?:\s|$)", re.MULTILINE)
 
 
-COMMIT = invocation_pattern(COMMIT_VERBS)
-PR_DESCRIPTION = invocation_pattern(PR_VERBS)
+CHANGE_RECORD = invocation_pattern(CHANGE_RECORD_VERBS)
 
-# Markers of AI authorship. A Co-Authored-By or Signed-off-by naming a human is
-# a legitimate record and does not match.
+# Markers of AI authorship. A trailer naming a human is a legitimate record and
+# does not match.
 AI_AUTHORSHIP = re.compile(
     # [^\n"']* keeps each match inside one trailer, so a human's Co-Authored-By
-    # beside an Assisted-by: Claude trailer on the same command line still passes.
-    r"(?:co-authored-by|signed-off-by):[^\n\"']*(?:claude|anthropic)"
+    # on the same command line as another message part still passes.
+    r"(?:co-authored-by|signed-off-by|assisted-by):[^\n\"']*(?:claude|anthropic|\bllm\b)"
     r"|claude-session:"
     r"|generated with[^\n\"']*claude"
     r"|claude\.ai/code",
     re.IGNORECASE,
 )
 
-# The kernel's attribution trailer: an agent name and a model version.
-ASSISTED_BY = re.compile(r"(?:^|[\s\"'])Assisted-by:\s*[A-Za-z][\w.-]*:[\w.-]+", re.MULTILINE)
-
-# git commit options that keep an existing message instead of writing a new one.
-# --fixup and --squash are not among them: they write a new fixup!/squash!
-# commit, which needs a trailer like any other. Other tools get no exemption:
-# an amend that keeps its message (gt modify with no -m) is blocked until the
-# message is restated with the trailer. Failing closed is the safer error.
-GIT_REUSE_OPTIONS = ("--no-edit", "--reuse-message", "-C")
-
-# Characters that end one shell command and start the next.
-SEPARATORS = ";&|()\n"
-
 # git commit -F <file> and gh pr --body-file <file> keep the message where the
 # command string can't show it. Those files are read too.
 MESSAGE_FILE = re.compile(r"(?:-F|--file|--body-file)[= ]+['\"]?([^\s'\"]+)")
 
 BLOCKED_AUTHORSHIP = """\
-BLOCKED: commit message or PR description names an AI as an author.
-An AI never co-authors or signs off; only the human who reviewed the change does.
-Remove the Co-Authored-By, Signed-off-by, Claude-Session or "Generated with" line,
-record the AI as `Assisted-by: AGENT_NAME:MODEL_VERSION`, and retry.
-"""
-
-BLOCKED_MISSING = """\
-BLOCKED: commit message has no Assisted-by trailer.
-Every commit Claude makes records the AI as the tool that generated it, for example:
-    Assisted-by: Claude:claude-opus-5-5
-Add the trailer as the last line of the message and retry.
+BLOCKED: commit message or PR description names an AI.
+An AI never co-authors, signs off or signs as an assistant; only the human who
+reviewed the change does. Remove the Co-Authored-By, Signed-off-by, Assisted-by,
+Claude-Session or "Generated with" line and retry. AI use is disclosed in the
+repo's README, not per commit.
 """
 
 
 def is_change_record(command: str) -> bool:
     """True if the command commits or writes a PR description."""
-    return COMMIT.search(command) is not None or PR_DESCRIPTION.search(command) is not None
+    return CHANGE_RECORD.search(command) is not None
 
 
 def read_file(name: str, cwd: str) -> str:
@@ -124,72 +100,10 @@ def message_text(command: str, cwd: str = ".") -> str:
     return text
 
 
-def shell_words(text: str) -> list[str]:
-    """Split text the way the shell would, keeping separators as words."""
-    lexer = shlex.shlex(text, posix=True, punctuation_chars=SEPARATORS)
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-    try:
-        return list(lexer)
-    except ValueError:  # unbalanced quote: fall back to a rough split
-        return text.split()
-
-
-def commit_invocations(command: str):
-    """Each commit in the command, as (tool, its arguments, the text after it).
-
-    The arguments stop at the next command separator, so a trailer elsewhere in
-    the command line can't stand in for one in the commit's own message.
-    """
-    for match in COMMIT.finditer(command):
-        rest = command[match.start():].lstrip(SEPARATORS + "$ \t")
-        words = words_before_separator(rest)
-        tool = words[0]
-        verb_at = next((i for i, w in enumerate(words) if i and w in COMMIT_VERBS[tool]), None)
-        if verb_at is not None:
-            yield tool, words[verb_at + 1:], rest
-
-
-def words_before_separator(text: str) -> list[str]:
-    """The shell words of the first command in text."""
-    words = []
-    for word in shell_words(text):
-        if word and all(c in SEPARATORS for c in word):
-            break
-        words.append(word)
-    return words
-
-
-def reuses_message(tool: str, args: list[str]) -> bool:
-    return tool == "git" and any(a.startswith(GIT_REUSE_OPTIONS) for a in args)
-
-
-def commit_message(args: list[str], rest: str, cwd: str) -> str:
-    """The commit's own message: its arguments plus any -F file it names."""
-    text = "\n".join(args)
-    for i, arg in enumerate(args):
-        if arg in ("-F", "--file") and i + 1 < len(args):
-            name = args[i + 1]
-        elif arg.startswith("--file="):
-            name = arg[len("--file="):]
-        elif arg.startswith("-F") and len(arg) > 2:
-            name = arg[2:]
-        else:
-            continue
-        # -F - reads stdin, usually a heredoc that follows the command.
-        text += "\n" + (rest if name == "-" else read_file(name, cwd))
-    return text
-
-
 def violation(command: str, cwd: str = ".") -> str | None:
     """The whole rule. Returns the reason to block, or None to allow."""
-    if not is_change_record(command):
-        return None
-    if AI_AUTHORSHIP.search(message_text(command, cwd)):
+    if is_change_record(command) and AI_AUTHORSHIP.search(message_text(command, cwd)):
         return BLOCKED_AUTHORSHIP
-    for tool, args, rest in commit_invocations(command):
-        if not reuses_message(tool, args) and not ASSISTED_BY.search(commit_message(args, rest, cwd)):
-            return BLOCKED_MISSING
     return None
 
 

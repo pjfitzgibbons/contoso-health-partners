@@ -24,31 +24,31 @@ something is wrong, then by whether something is blocked on it.
 
 ## PLAN.md is behind reality
 
-- [ ] `PLAN.md:138` and `:315` — `settings.json` anchors to the **launch directory**, not the git
+- [x] `PLAN.md:138` and `:315` — `settings.json` anchors to the **launch directory**, not the git
       repo root. Refuted by test on 2.1.289. The git-root rule belongs to auto-memory.
-- [ ] `PLAN.md:331` — the `.mcp.json` half must be retracted. It **inherits additively from all
+- [x] `PLAN.md:331` — the `.mcp.json` half must be retracted. It **inherits additively from all
       ancestors**, unbounded by the git root, in 2.1.270 / 2.1.278 / 2.1.289 alike. The corollary
       "launching from the workspace root loads zero MCP servers" is the inverse of the truth.
-- [ ] `PLAN.md:336` — "zero MCP servers" ignores user-scope servers in `~/.claude.json`, which
+- [x] `PLAN.md:336` — "zero MCP servers" ignores user-scope servers in `~/.claude.json`, which
       load regardless of launch directory.
-- [ ] Downgrade three claims marked "verified" that were documentation fetches, not observations:
+- [x] Downgrade three claims marked "verified" that were documentation fetches, not observations:
       `.mcp.json` non-inheritance, `Read(./.env)` deny blocking a Bash write (the session that
       produced it flagged it may have been a manual decline), and the `attribution` setting
       flipping the harness instruction mid-session (model self-report; the project later searched
       the log and found nothing).
-- [ ] Replace the two-way resolution model with the five-row table. Every row has a positive
+- [x] Replace the two-way resolution model with the five-row table. Every row has a positive
       control behind it.
-- [ ] `PLAN.md:348` / `:372` — hook is `no_ai_attribution.py`, 18 cases in 6 methods, plus
+- [x] `PLAN.md:348` / `:372` — hook is `no_ai_attribution.py`, 18 cases in 6 methods, plus
       `dogfood.sh`. Not the `.sh` with 15 cases.
-- [ ] `PLAN.md:400` — the `enableAllProjectMcpServers` recommendation was already taken; the flag
+- [x] `PLAN.md:400` — the `enableAllProjectMcpServers` recommendation was already taken; the flag
       is gone from `settings.local.json`.
-- [ ] `PLAN.md:412` — `uv` is a live dependency of the committed `wp-publish` skill, not deferred
+- [x] `PLAN.md:412` — `uv` is a live dependency of the committed `wp-publish` skill, not deferred
       to Act 2. `uv 0.11.7` is installed.
-- [ ] `PLAN.md:3` — "Last updated 2026-09-12" while the file was edited 2026-10-04.
-- [ ] Terminology: `PLAN.md:138`/`:315` use "memory" to mean `CLAUDE.md`. Auto-memory is a
+- [x] `PLAN.md:3` — "Last updated 2026-09-12" while the file was edited 2026-10-04.
+- [x] Terminology: `PLAN.md:138`/`:315` use "memory" to mean `CLAUDE.md`. Auto-memory is a
       different mechanism that behaves oppositely. Two layers, one word.
-- [ ] `SKILL.md:133` says two dependencies; `wp_publish.py:3` declares three (Pygments missing).
-- [ ] `palette.py` (313 lines, committed) is referenced by no document and its docstring describes
+- [x] `SKILL.md:133` says two dependencies; `wp_publish.py:3` declares three (Pygments missing).
+- [x] `palette.py` (313 lines, committed; moved to `~/programming/wordpress-sites/` 2026-12-13) is referenced by no document and its docstring describes
       generating a site palette, not publishing. Against the no-speculative-files rule.
 
 ## Act 0.3 remaining
@@ -107,7 +107,8 @@ something is wrong, then by whether something is blocked on it.
       was published that it needs both `**Update, YYYY-MM-DD:**` appends and inline correction —
       or a follow-up post. Specifically: the hook failed open once with an unbalanced regex
       (enforcement fails *silently*, which inverts the post's conclusion); the verb enumeration
-      is closed-world; and the Linux kernel reached the same rule independently
+      is closed-world; the kernel later dropped `Assisted-by` (commit `1e035297ffda`, 2026-10-14), and
+      this project followed on 2026-12-13 (README disclosure instead); and the Linux kernel reached the same rule independently
       (`Documentation/process/coding-assistants.rst`, merged 2025-12-23) while drawing a sharper
       line — AI banned from the certifying field, *required* in a disclosure field.
 - [ ] Check whether W1 has had any traffic.

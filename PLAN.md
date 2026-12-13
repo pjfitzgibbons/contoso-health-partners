@@ -1,6 +1,6 @@
 # PLAN — From Three Legacy Apps to a Compliant Identity Platform on Azure
 
-**Status:** Act 0.3 — Claude Code configuration · Last updated 2026-09-12
+**Status:** Act 0 — workbench complete, at its ⏸ checkpoint · Last updated 2026-12-13
 
 > **Scheduled split:** this document is at the practical ceiling for something read end-to-end
 > before every session. **At the Act 1 checkpoint, split it** — blog drafts and the control matrix
@@ -110,10 +110,12 @@ story clean.
 | `referral-intake` | `contoso-referral-intake` | Act 2 |
 | `caretasks` | `contoso-caretasks` | Act 2 |
 | `contoso-base-infra` | `contoso-base-infra` | Act 1 |
+| `~/programming/ms-security/` (umbrella, submodules) | 🔍 name open | Act 1 — leading option, Act 0.6 |
 
 Three rules: a shared **`contoso-`** prefix does the visual grouping, since GitHub has no folders;
 a shared **topic** (`contoso-health-partners`) does the actual discovery; and **the docs repo is the
 hub** — its README is the front door every post links to, pointing onward to the three apps.
+(Leading option for Act 1: the hub moves to the umbrella repo — Act 0.6.)
 `contoso-` reads instantly as "fictional company, teaching artifact" to an audience that reads Azure
 documentation, which is the whole reason the premise picked the name. ⚠️ Microsoft publishes its own
 Contoso samples, so each app README carries a line disowning any official affiliation (Editorial
@@ -170,10 +172,10 @@ The container uses SQL authentication only and has no backups, so Entra auth and
 need the cloud database.
 
 **Config resolution drove the repo layout.** `CLAUDE.md` loads from the working directory *and
-every directory above it*, so a workspace-level file is inherited by all four repos for free.
-`settings.json` does **not** inherit — it anchors to the git repo root — so each repo carries its
-own. That asymmetry is why the shared memory lives at workspace level and per-repo settings live
-per repo.
+every directory above it*, so a workspace-level file is inherited by all five repos for free.
+`settings.json` does **not** inherit — it is read from the launch directory only — so each repo
+carries its own. That asymmetry is why the shared `CLAUDE.md` lives at workspace level and
+`settings.json` lives in each repo. The full table is under Act 0.3.
 
 **Infra starts deliberately duplicated.** In Acts 1–2 each app repo carries its own `infra/`
 Bicep, diverging in style, because that is what actually happens. Extracting a shared platform
@@ -232,12 +234,16 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
 
 - **0.1** ✅ Remove the speculative scaffold. Start genuinely empty.
 - **0.2** ✅ `ms-security-docs` repo: `PLAN.md`, `CLAUDE.workspace.md`, `.gitignore`.
-  Workspace memory symlinked to `~/programming/ms-security/CLAUDE.md`.
-  **Decided:** memory inherits down the directory tree, settings anchor to the git repo root and
-  do not — hence workspace-level `CLAUDE.md`, per-repo `settings.json`.
-  **Decided:** no AI attribution in any commit or document. Peter is sole author of record; a
-  change record's authorship is a control (ALCOA+ *Attributable*), not a courtesy.
-- **0.3** ⏳ **Resume here.** Claude Code configuration, one piece at a time with reasoning for each:
+  Workspace `CLAUDE.md` symlinked to `~/programming/ms-security/CLAUDE.md`.
+  **Decided:** `CLAUDE.md` inherits down the directory tree, `settings.json` is read from the
+  launch directory only — hence workspace-level `CLAUDE.md`, per-repo `settings.json`.
+  **Decided:** no AI attribution in any commit, squash commit, PR description or document. Peter is
+  sole author of record; a change record's authorship is a control (ALCOA+ *Attributable*), not a
+  courtesy. AI use is disclosed once, in each repo's README. **Decided 2026-12-13:** no
+  `Assisted-by` trailer either — the Linux kernel, which introduced it, removed it in commit
+  `1e035297ffda` (2026-10-14) because only about 10% of 7.3 commits carried it, so its absence
+  said nothing.
+- **0.3** ✅ Claude Code configuration, one piece at a time with reasoning for each:
   - ✅ **`.mcp.json` — Microsoft Learn MCP**, added 2026-09-12. Endpoint
     `https://learn.microsoft.com/api/mcp`, **streamable HTTP, no authentication, no charge**
     (verified against Microsoft's own docs, not recalled). Three tools: search documentation,
@@ -248,14 +254,29 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     that exists: read-only, unauthenticated, public content. If MCP configuration is going to
     break, break it on something that cannot leak.
 
-    🏛 **Config resolution, verified 2026-09-12 — this extends the 0.2 rule.** `CLAUDE.md`
-    inherits from every ancestor directory. **`settings.json` and `.mcp.json` do not** — they
-    anchor to the directory Claude launches from. Therefore:
-    - **Each repo carries its own `.mcp.json`**, with the servers that repo actually needs. Not
-      duplication by laziness: Learn everywhere, **Azure MCP** (`@azure/mcp`) in the app repos
-      from Act 1, **Auth0 MCP** (`@auth0/auth0-mcp-server`) only from Act 4.
-    - **Launching `claude` from the workspace root loads the memory and zero MCP servers.** A real
-      gotcha; know it before it costs an evening.
+    🏛 **Config resolution — this extends the 0.2 rule.** Each mechanism has its own reach.
+    Observed on Claude Code v2.1.289, each row with a positive control (method and controls in
+    `blog/multi-repo-config.md` §1). Two rows contradict the published docs, which say project
+    settings and `.mcp.json` both anchor to the launch directory.
+
+    | Mechanism | Anchors to |
+    |---|---|
+    | `CLAUDE.md` | every ancestor directory |
+    | `.claude/rules/*.md` | every ancestor directory, lazily on file access |
+    | `.mcp.json` | every ancestor directory, additively, unbounded by the git root |
+    | `.claude/settings.json` | the launch directory only |
+    | `.claude/settings.local.json` | the git repo root, since v2.1.211 |
+    | auto-memory | the git repo root, else the launch directory |
+    | project skills | the launch directory and its ancestors |
+
+    Therefore:
+    - **Each repo carries its own `.mcp.json`**, with the servers that repo actually needs:
+      Learn everywhere, **Azure MCP** (`@azure/mcp`) in the app repos from Act 1, **Auth0 MCP**
+      (`@auth0/auth0-mcp-server`) only from Act 4. A `.mcp.json` at the workspace root would
+      reach every repo below it, so none goes there.
+    - **Launching `claude` from the workspace root loads the workspace `CLAUDE.md`, any
+      `.mcp.json` in it or above it, and the user-scope servers in `~/.claude.json`** — those load
+      whatever the launch directory. It does not load any repo's `settings.json`, hooks or skills.
     - **Project scope over user scope**, deliberately — user scope would inject a Microsoft docs
       server into unrelated projects, and it lives in `~/.claude.json`, which is not version
       controlled and so can be neither a blog artifact nor something a cloner inherits.
@@ -266,13 +287,16 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     Same principle as Act 7.1's managed identity: the safest secret is the one that is not there.
     (Workspace hard rule: *never commit secrets*.)
   - ✅ **`PreToolUse` attribution hook**, added 2026-09-12. *(Moved ahead of the rest the same
-    day.)* `.claude/hooks/no-ai-attribution.sh`, wired by `.claude/settings.json` with matcher
-    `Bash`. Reads the tool call as JSON on stdin; if the command is a commit or a `gh pr`
-    create/edit whose text carries `Co-Authored-By …Claude/Anthropic`, `Claude-Session:`,
-    "Generated with Claude Code", or a `claude.ai/code` link, it exits **2** — Claude Code blocks
-    the call and feeds stderr back to the model, which rewrites the message. Also reads
+    day.)* `.claude/hooks/no_ai_attribution.py`, wired by `.claude/settings.json` with matcher
+    `Bash`. Reads the tool call as JSON on stdin. For a commit (`git commit`,
+    `gt create`/`modify`, `jj commit`/`describe`, `hg commit`) or a PR description
+    (`gh pr create`/`edit`, `gt submit`) whose text carries a `Co-Authored-By`, `Signed-off-by` or
+    `Assisted-by` naming Claude, Anthropic or an LLM, `Claude-Session:`, "Generated with Claude",
+    or a `claude.ai/code` link, it exits **2** — Claude Code blocks the call and feeds stderr back
+    to the model, which rewrites the message. Also reads
     `-F`/`--file`/`--body-file` targets, since those keep the message out of the command string.
     A human `Co-Authored-By` passes; a co-author is a legitimate record.
+    **The verb list is closed-world:** a commit verb missing from `COMMIT_VERBS` is a bypass.
     🏛 The project's central distinction, in miniature: **`CLAUDE.md` is context and can be
     ignored; a hook is enforcement and cannot.** Same distinction as Azure Policy vs a written
     standard in Act 7, and as a validated control vs an SOP in Act 8. The lesson is
@@ -290,13 +314,14 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     `||` `|` `(` `$(`), not by rewording the prose to slip past it.
     **Decided:** the script lives in a file, not inline in the JSON — a hook you cannot run by
     hand against sample input is a hook you cannot test. **A control gets a test:**
-    `no-ai-attribution.test.sh`, 15 cases (7 allow, 8 block). The test had to be its own file
+    `test_no_ai_attribution.py`, a `unittest` suite of allow and block cases for every verb, plus `dogfood.sh`, a real session told to commit with attribution, which Peter
+    runs. The test had to be its own file
     because the live hook blocked the Bash command that would have written its fixtures — a test
     fixture and a real commit look the same from stdin, and that is correct behaviour.
     **Scope of the guard:** only `Bash` can run `git`, so watching `Bash` covers the commit
     action completely. Other tools can write files, and the `-F` handling covers that route.
-    **Same caveat as `.mcp.json`:** `settings.json` anchors to the launch directory, so each app
-    repo carries a copy when it is created.
+    `settings.json` is read from the launch directory only, so each app repo carries a copy of
+    the hook and its wiring when it is created.
   - ✅ **`.claude/settings.json` — attribution, permissions, no env**, 2026-09-12.
     🏛 **Decision rule for shared vs local:** local overrides shared on every key *except*
     `deny`, which wins from any file. So **shared = rules and enforcement** (`deny`, hooks,
@@ -305,27 +330,51 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     three Learn MCP tools.
     **Hard rules in machine form:** `deny: Read(…)` mirroring `.gitignore`'s secret patterns —
     a secret Claude cannot read cannot reach a commit, a doc, or a transcript. `deny:
-    Bash(git push:*)` — nothing leaves the machine without Peter. `git commit` stays at ask.
-    **`attribution: {commit:"", pr:"", sessionUrl:false}`** — the supported setting (docs
-    verified 2026-09-12; `includeCoAuthoredBy` is deprecated). Layer 1 of three: setting
-    removes the instruction at source, `CLAUDE.md` is context, the hook is enforcement.
-    **Observed:** the harness instruction flipped to "do not add attribution lines" the moment
-    the file was saved — settings are live without restart, as hooks were.
-    **Verified live:** `Read(./.env)` deny fires on the *path* — the file need not exist — and
-    also blocked a **Bash** command that would have written `.env`. `git push --dry-run` denied.
+    Bash(git push:*)` — nothing leaves the machine without Peter. `deny: Bash(git rebase:*)`,
+    `Bash(git reset:*)` — no history rewriting. `deny: Edit(./.claude/settings.json)`,
+    `Edit(./.claude/hooks/**)` — Claude cannot unwire its own enforcement through its file tools
+    (a script that opens the file itself still can; only the sandbox closes that). `git commit`
+    stays at ask.
+    **`attribution: {commit:"", pr:"", sessionUrl:false}`** — the supported setting
+    (`includeCoAuthoredBy` is deprecated). Layer 1 of three: the setting removes the harness's
+    attribution at source, `CLAUDE.md` is context, the hook is enforcement.
+    **Observed 2026-12-13:** the harness instruction follows the file mid-session. Saving
+    `attribution.commit: ""` made the harness issue a new reminder in the running session — "do
+    not add attribution lines to git commit messages or pull request descriptions" — replacing
+    the earlier `Assisted-by` instruction.
+    **Observed:** `Read(./.env)` deny fires on the *path* — the file need not exist.
+    `git push --dry-run` denied. **Observed 2026-12-13:** the same deny does **not** stop a
+    Bash redirect — `echo … > .env` wrote the file. Claude Code checks redirect targets against
+    `Edit` rules, not `Read` rules ([permissions](https://code.claude.com/docs/en/permissions)),
+    so blocking writes takes an `Edit(./.env)` deny as well.
     `ask: Bash(az:*)` backs the billable-resource rule: every `az` command Claude runs asks
-    Peter first, read-only ones included.
+    Peter first, read-only ones included. **Observed 2026-12-13:** a lone `az version` prompted,
+    in auto mode. 🔍 **Unverified:** `uv --version; az bicep version`, run the day before right
+    after the rule was saved, did not prompt; whether a compound command or the reload timing
+    caused that is untested.
     `env` absent on purpose; this repo needs none.
     **Limitation:** permission globs have no negation, so `.gitignore`'s `.env.*` minus
     `.env.example` cannot be expressed. Denied `.env` and `.env.local` by name here; the app
     repos must choose between the glob and the example file.
-    **Recommended to Peter, his call:** drop `enableAllProjectMcpServers: true` from
-    `settings.local.json` — it auto-approves any server a future `.mcp.json` adds (Auth0 in
-    Act 4, or anything a PR adds); the explicit `enabledMcpjsonServers` list already there is
-    the safer posture and makes the flag redundant.
-  - `.claude/skills/` — repeatable procedures (deploy runbook, control-matrix update, blog drafting).
-  - `.claude/agents/` — subagents (azure-architect, compliance-auditor, security-reviewer).
+    **MCP approval is explicit:** `settings.local.json` lists each approved server in
+    `enabledMcpjsonServers` and has no `enableAllProjectMcpServers`, so a server a future
+    `.mcp.json` adds (Auth0 in Act 4, or anything a PR adds) waits for approval.
+  - `.claude/skills/` — repeatable procedures. `wp-publish` written. **Deferred to Act 1
+    (decided 2026-12-13):** the deploy runbook, written with the first deployment (Act 1.6), and
+    the control-matrix update, written with the first matrix row — a skill written before its
+    first real run is written against nothing. Blog drafting belongs to the workbench post track,
+    not to Act 0.
+  - Specialists — user-scope in `~/.claude/agents/`, with this workspace's instructions in
+    `docs/agents/<specialist>.md`: `security-officer` (absorbs the planned compliance-auditor and
+    security-reviewer), `implementer`, `graphic-designer`, `technical-writer`, and
+    `azure-architect`, which decides topology, SKUs and cost and writes the ADR; it is kept
+    separate from `implementer` because deciding a topology and building it are different jobs
+    with different review standards.
   - `.claude/rules/` — path-scoped conventions, so each app's team culture loads only for its files.
+    `blog-voice.md` written. **Deferred to Act 1 (decided 2026-12-13):** where workspace-wide
+    rules live. The workspace root is not a repo and a symlinked rule file is silently dropped, so
+    the choice is an umbrella repo or a real copy per repo; it is made when the first app repo
+    exists. **Leading option (2026-12-13): the umbrella repo** — see 0.6.
   - 🏛 How config resolves, and the decision rule for MCP vs skill vs subagent vs rule vs command.
 - **0.4** ✅ Local toolchain. Present: `node` 21, `python3`, `docker`, `git` 2.39, `uv` 0.11.7
   (a dependency of the `wp-publish` skill), `gh` 2.100.0 (authenticated; pulled forward from Act 8
@@ -334,6 +383,28 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
   `PATH`), .NET SDKs 10.0.405 and 11.0.101 (no `global.json`, so `dotnet` picks 11; the
   `patient-directory` scaffold pins its SDK), and `sqlcmd` (Go) 1.11.0 as the SQL Server client
   (✅ **R5**). **Deferred:** `psql` to Act 2.
+- **0.6** ➡️ **Moved to Act 1 (decided 2026-12-13): the hub README goes in an umbrella repo.**
+  Leading option, built when the first app repo exists. The workspace folder becomes a git repo
+  that holds the five repos as submodules, so a visitor can inspect the whole solution in one
+  clone. Its README is the hub README; the workspace `CLAUDE.md` (today a symlink into this repo)
+  and the workspace-wide `.claude/rules/` move into it. What it costs and gives, from the git
+  docs:
+  - The umbrella pins each submodule at a commit, not a branch ("Git sees it as a particular
+    commit from that repository" —
+    [git-scm book, Submodules](https://git-scm.com/book/en/v2/Git-Tools-Submodules), *Starting with
+    Submodules*). A tag per Act gives a consistent view of all five repos at that Act.
+  - Every time a repo moves on, the umbrella needs a commit to record the new pin (same chapter,
+    *Pulling in Upstream Changes from the Submodule Remote*).
+  - A plain clone leaves the submodule folders empty; readers clone with
+    `git clone --recurse-submodules` (same chapter, *Cloning a Project with Submodules*).
+  - The existing clones convert in place: `git submodule add` on a path that "is already a valid
+    Git repository" stages it "without cloning"
+    ([git-submodule](https://git-scm.com/docs/git-submodule), `add`).
+  - Any `.mcp.json` at the umbrella root reaches every repo below it (the config-resolution table
+    above), so the umbrella root carries none.
+  🔍 Open: the umbrella's GitHub name, and whether the docs repo keeps the
+  `contoso-health-partners` name (it is the hub today, *Repo naming*). How GitHub's web UI shows
+  submodules is unverified.
 
 **📝 Workbench track, Post W1:** *Blocking AI Attribution in Git Commits.* Drafted 2026-09-12 at
 `blog/w1-blocking-ai-attribution-in-git-commits.md` — Peter's call the same day: the attribution hook
@@ -552,7 +623,7 @@ Era order: `referral-intake` (2021), then `caretasks` (2024).
   alternative and carries a recurring qualified-statistician cost per dataset (🔍 **R15**).
   🏛 **Masking is a process that must not fail. Synthetic generation is a structure that cannot.**
   That distinction — preventive control vs. careful procedure — is the same one that runs through
-  hooks vs. memory in Act 0 and Azure Policy vs. written standards in Act 7.
+  hooks vs. `CLAUDE.md` in Act 0 and Azure Policy vs. written standards in Act 7.
 
   🛑 **Non-negotiable:** the *fiction* is prod data. **Every byte we generate is synthetic.** The
   practice is what's being modeled, not the payload. 📝 That even a teaching project doesn't get

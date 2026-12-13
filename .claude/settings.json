@@ -1,6 +1,6 @@
 {
   "attribution": {
-    "commit": "Assisted-by: Claude:claude-opus-5-5",
+    "commit": "",
     "pr": "",
     "sessionUrl": false
   },
@@ -26,6 +26,8 @@
       "Edit(./.claude/hooks/**)",
       "Read(./.env)",
       "Read(./.env.local)",
+      "Edit(./.env)",
+      "Edit(./.env.local)",
       "Read(./**/*.pem)",
       "Read(./**/*.key)",
       "Read(./**/*.pfx)",

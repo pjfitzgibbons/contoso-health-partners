@@ -14,13 +14,13 @@ copied into every app repo and kept in sync by hand.
 
 Work is tracked in the Jira project
 [**MSS**](https://peterfitzgibbons.atlassian.net/browse/MSS), "Contoso Health Partners", a
-company-managed Kanban project. GitHub Issues and Projects v2 are not used for tracking.
+team-managed Kanban project. GitHub Issues and Projects v2 are not used for tracking.
 
 | What | In MSS |
 |---|---|
 | The repo an issue belongs to | Component, exactly one per issue, named after the repo |
 | Act or Interlude | Fix version, named as in `PLAN.md` |
-| Size | `Story Points` |
+| Size | `Story point estimate` (`customfield_10016`), on Task, Story, Bug and Sub-task |
 | An issue split into parts | Epic, with the parts as its child issues |
 | Dependency | "Blocks" issue link |
 
