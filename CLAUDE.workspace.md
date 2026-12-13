@@ -1,6 +1,6 @@
 # Contoso Health Partners — workspace instructions
 
-Applies to all four repos under `~/programming/ms-security/`. Repo-specific conventions live in
+Applies to all five repos under `~/programming/ms-security/`. Repo-specific conventions live in
 each repo's own `CLAUDE.md`.
 
 ## What this is
@@ -11,12 +11,12 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
 
 ## Where we are
 
-**Act 0 — workbench.** Nothing deployed. No Azure account exists yet. Of the four repos, only
-`ms-security-docs` has been created.
+**Act 0 — workbench.** Nothing deployed. No Azure account exists yet. Of the five repos,
+`ms-security-docs` is published and `contoso-base-infra` exists locally (2026-12-12).
 
 - [x] **0.1** Speculative scaffold removed; workspace emptied.
 - [x] **0.2** `ms-security-docs` created. `PLAN.md`, `CLAUDE.workspace.md`, `.gitignore` committed.
-      `~/programming/ms-security/CLAUDE.md` symlinked to `CLAUDE.workspace.md` so all four repos
+      `~/programming/ms-security/CLAUDE.md` symlinked to `CLAUDE.workspace.md` so all five repos
       inherit it by ancestor lookup.
       Published 2026-09-11 as **`pjfitzgibbons/contoso-health-partners`** (public). Local directory
       names serve the fiction, GitHub names serve discovery — see PLAN.md *Repo naming*.
@@ -110,11 +110,12 @@ looks badly wrong, say so and add a row — don't repair it.
 
 ## Layout
 
-`~/programming/ms-security/` is a workspace, not a repo. It holds four independent repos:
+`~/programming/ms-security/` is a workspace, not a repo. It holds five independent repos:
 
 | Repo | Contents |
 |---|---|
 | `ms-security-docs` | Plan, blog drafts, ADRs, compliance matrix, runbooks |
+| `contoso-base-infra` | Bicep — subscription-wide guardrails and, from Act 7, the platform layer |
 | `caretasks` | TypeScript / Next.js — care-coordinator task tracker |
 | `patient-directory` | C# / ASP.NET Core — the Rolodex |
 | `referral-intake` | Python / FastAPI — intake forms |

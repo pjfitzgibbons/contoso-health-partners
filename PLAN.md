@@ -108,6 +108,7 @@ story clean.
 | `patient-directory` | `contoso-patient-directory` | Act 1 |
 | `referral-intake` | `contoso-referral-intake` | Act 2 |
 | `caretasks` | `contoso-caretasks` | Act 2 |
+| `contoso-base-infra` | `contoso-base-infra` | Act 1 |
 
 Three rules: a shared **`contoso-`** prefix does the visual grouping, since GitHub has no folders;
 a shared **topic** (`contoso-health-partners`) does the actual discovery; and **the docs repo is the
@@ -176,6 +177,13 @@ per repo.
 **Infra starts deliberately duplicated.** In Acts 1–2 each app repo carries its own `infra/`
 Bicep, diverging in style, because that is what actually happens. Extracting a shared platform
 layer in Act 7 is itself a lesson, and a post.
+
+**Subscription-wide infrastructure has its own repo from day one.** Decided 2026-12-12. Anything
+scoped above a single app — budgets, Azure Policy assignments, and later management groups and the
+platform layer — lives in `contoso-base-infra`, never in an app repo or the docs hub. That is how
+an enterprise separates the platform team's code from the app teams'. Act 7's extraction moves
+duplicated app infrastructure *into* this repo. It is the one exception to the naming split above:
+its local directory and GitHub repo are both `contoso-base-infra`.
 
 **Environments: `test` and `prod` per app. That is all.** Decided 2026-09-11. No dev tier, no
 staging, no ephemeral PR environments — a mid-size org with three inherited apps does not have a
@@ -515,14 +523,16 @@ Naive on purpose: a connection string in app settings, a local users table, no M
   **Cost guardrails before creating anything** — and 🏛 the guardrail hierarchy, because the
   obvious answer is the weakest one:
   1. **Azure budgets do not stop spend.** They are a notification, not a control. Set them
-     anyway; understand what they are. 🔍 **R10** — the entire cost strategy rests on this being
-     true, so it gets checked rather than assumed.
+     anyway; understand what they are. ✅ **R10** — confirmed: budgets never stop resources, and
+     the only built-in spend stop is the free account's spending limit, which ends at upgrade.
+     Built in `contoso-base-infra/guardrails/`.
   2. **Teardown is the primary control.** Act 1's own verification already requires that the
      resource group can be destroyed and rebuilt from Bicep alone. Once that is true, the cheapest
      environment is a deleted one — and teardown validates the Bicep every time it's used. `test`
      environments live only while in use.
   3. **A minimal Azure Policy, pulled forward from Act 7.5** — deny expensive SKUs and non-approved
-     regions. Preventive, not reactive. Front-loads the deepest Microsoft-philosophy point in the
+     regions. Preventive, not reactive. Built in `contoso-base-infra/guardrails/` from three
+     built-in definitions: allowed locations, allowed resource group locations, allowed VM sizes. Front-loads the deepest Microsoft-philosophy point in the
      project rather than stranding it in Act 7.
   4. **SKU choice with hard ceilings.** ✅ **R1** (free-tier `AutoPause` is a hard compute ceiling),
      ✅ **R2** (Postgres has no equivalent ceiling).
@@ -1190,7 +1200,7 @@ first, and Act 0's verification criterion is that it closes at least one row.
 | **R16** | Re-identification-by-linkage evidence. Sweeney's *Simple Demographics Often Identify People Uniquely* claims ~87% of the US population unique on {5-digit ZIP, gender, DOB}; Golle (2006) revised it to ~63% on 2000 census data. **Cite both and the dispute** — do not quote a single figure | The obfuscation post | Primary papers |
 | **R9** | Standard audit procedure for termination sampling and access recertification — sample sizes, evidence accepted | Act 3.2, Act 8.3 | Audit guidance |
 | **R17** | Neon's security controls: encryption at rest, TLS enforcement, network restriction (IP allow-listing on the free plan?), backup/restore, audit or log export | Act 6 evidence chain, Act 7.2, Act 7.3, Act 7 verification | Neon docs |
-| **R10** | Confirm Azure budgets alert but do not enforce, and identify what *does* hard-stop spend (if anything) | Act 1.1 — the whole cost strategy | Learn MCP |
+| **R10** | Confirm Azure budgets alert but do not enforce, and identify what *does* hard-stop spend (if anything) | Act 1.1 — the whole cost strategy | ✅ Closed by Learn MCP — see [R10 answer](#r10-answer) |
 
 ### R1 answer
 
@@ -1216,7 +1226,7 @@ Closed by the Microsoft Learn MCP server, the first row it closed.
 - **The hard ceiling for Act 1.1 item 4.** Created with `--use-free-limit true
   --free-limit-exhaustion-behavior AutoPause`, the database pauses until next month once the grant
   runs out, so it can't bill compute. This is a real spend stop at the SKU level, unlike budgets
-  (🔍 **R10**). Switching to `BillOverUsage` can't be undone. Leaving out `--use-free-limit`
+  (✅ **R10**). Switching to `BillOverUsage` can't be undone. Leaving out `--use-free-limit`
   creates a billable database. On free databases the idle delay is fixed at 15 minutes.
   [Considerations and limitations](https://learn.microsoft.com/azure/azure-sql/database/free-tier?view=azuresql#considerations-and-limitations),
   [Create a database](https://learn.microsoft.com/azure/azure-sql/database/free-tier?view=azuresql#create-a-database).
@@ -1252,6 +1262,46 @@ option.
   [Free account](https://learn.microsoft.com/azure/postgresql/configure-maintain/how-to-deploy-on-azure-free-account).
 - **Consequence for Act 2.** The two Postgres apps don't use Azure Database for PostgreSQL; they
   run on Neon's free plan, which has a hard ceiling (see the Neon paragraph under *`patient-directory` is SQL Server, not Postgres*).
+
+### R10 answer
+
+Closed by the Microsoft Learn MCP server. Budgets notify and never stop spend. The free account's
+spending limit is the only account-level stop, and it ends when the account is upgraded.
+
+- **Budgets don't enforce.** "Resources aren't affected, and your consumption isn't stopped."
+  Cost data arrives 8–24 hours late, budgets are evaluated every 24 hours, and email goes out
+  within an hour of evaluation, so an alert can trail the spend by more than a day. A new
+  subscription can wait up to 48 hours before budgets work at all.
+  [Create and manage budgets](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets).
+- **A budget can trigger an action group** at subscription or resource group scope, which can run
+  automation to stop resources. That is a reactive stop with the same day-or-more lag.
+  [Trigger an action group](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets#trigger-an-action-group).
+- **The spending limit is the only account-level stop.** It is on by default for the free account,
+  equals the credit (USD 200), and can't be changed, only removed. When the credit runs out,
+  deployed services are disabled for the rest of the billing period: VMs are stopped and
+  deallocated and storage becomes read-only. Pay-as-you-go subscriptions can't have one.
+  [Azure spending limit](https://learn.microsoft.com/azure/cost-management-billing/manage/spending-limit).
+- **The free account's stop expires at 30 days.** The credit lasts 30 days, after which Azure
+  disables the subscription. Continuing means upgrading to pay-as-you-go, which removes the
+  spending limit. Resources that were disabled for running out of credit come back on upgrade and
+  start billing.
+  [Reactivate a disabled subscription](https://learn.microsoft.com/azure/cost-management-billing/manage/subscription-disabled#your-credit-is-expired),
+  [Upgrade](https://learn.microsoft.com/azure/cost-management-billing/manage/upgrade-azure-subscription).
+- **What hard-stops spend after the upgrade.** Nothing at the account level. Three controls remain:
+  Azure Policy `deny`, which rejects a non-compliant request with `403` before it reaches the
+  resource provider; SKU-level ceilings such as Azure SQL's free-tier `AutoPause` (R1); and
+  teardown.
+  [Deny effect](https://learn.microsoft.com/azure/governance/policy/concepts/effect-deny).
+- **Free-tier boundaries.** USD 200 credit for 30 days, any service except third-party Marketplace
+  purchases. Then 12 months of limited quantities of some services, such as 750 hours a month of
+  B1s, B2pts v2 or B2ats v2 VMs, plus always-free services. Free quantities reset monthly and don't
+  roll over; usage beyond them bills at pay-as-you-go rates. The Azure SQL grant (R1) lasts the
+  life of the subscription; the Postgres grant (R2) lasts 12 months.
+  [Create free services](https://learn.microsoft.com/azure/cost-management-billing/manage/create-free-services),
+  [Avoid charges](https://learn.microsoft.com/azure/cost-management-billing/manage/avoid-charges-free-account).
+- **Consequence for Act 1.1.** The guardrail hierarchy stands as written: budgets for notice,
+  Policy and SKU ceilings for prevention, teardown as the primary control. The VM-size allow-list
+  in `contoso-base-infra/guardrails/` is the three free-account sizes above.
 
 ## Sources
 
