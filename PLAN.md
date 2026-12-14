@@ -90,7 +90,7 @@ Decided 2026-09-11. These govern what gets published, and they are not negotiabl
 ## Repo layout
 
 Four repos, matching the "different teams, different eras" story. `~/programming/ms-security/` is
-a **workspace, not a repo** — it holds the four clones plus the shared `CLAUDE.md` symlink.
+the **umbrella repo `ms-security`** (decided 2026-12-14, Act 0.6) — it holds the repos as submodules plus the shared `CLAUDE.md`.
 
 | Repo | Story | Stack | Era | Built in |
 |---|---|---|---|---|
@@ -386,8 +386,8 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
 - **0.6** ➡️ **Moved to Act 1 (decided 2026-12-13): the hub README goes in an umbrella repo.**
   Leading option, built when the first app repo exists. The workspace folder becomes a git repo
   that holds the five repos as submodules, so a visitor can inspect the whole solution in one
-  clone. Its README is the hub README; the workspace `CLAUDE.md` (today a symlink into this repo)
-  and the workspace-wide `.claude/rules/` move into it. What it costs and gives, from the git
+  clone. Its README is the hub README; the workspace `CLAUDE.md` (moved 2026-12-14 from this repo's
+  `CLAUDE.workspace.md`, now deleted) and the workspace-wide `.claude/rules/` move into it. What it costs and gives, from the git
   docs:
   - The umbrella pins each submodule at a commit, not a branch ("Git sees it as a particular
     commit from that repository" —
