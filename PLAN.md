@@ -105,7 +105,7 @@ story clean.
 
 | Local directory | GitHub repo (`pjfitzgibbons`) | Created |
 |---|---|---|
-| `ms-security-docs` | **`contoso-health-partners`** — the hub | ✅ 2026-09-11, public |
+| `ms-security-docs` | `ms-security-docs` (published 2026-09-11 as `contoso-health-partners`, renamed 2026-12-14) | ✅ public |
 | `patient-directory` | `contoso-patient-directory` | Act 1 |
 | `referral-intake` | `contoso-referral-intake` | Act 2 |
 | `caretasks` | `contoso-caretasks` | Act 2 |
@@ -113,8 +113,8 @@ story clean.
 | `~/programming/ms-security/` (umbrella; the docs repo and app repos are submodules) | `ms-security` | Decided 2026-12-14, Act 1.0 |
 
 Three rules: a shared **`contoso-`** prefix does the visual grouping, since GitHub has no folders;
-a shared **topic** (`contoso-health-partners`) does the actual discovery; and **the docs repo is the
-hub** — its README is the front door every post links to, pointing onward to the three apps.
+a shared **topic** (`contoso-health-partners`) does the actual discovery; and **the umbrella
+repo `ms-security` is the hub** — its README is the front door every post links to, pointing onward to the repos below it.
 (Decided 2026-12-14: the hub README moves to the umbrella repo `ms-security` — Act 0.6.)
 `contoso-` reads instantly as "fictional company, teaching artifact" to an audience that reads Azure
 documentation, which is the whole reason the premise picked the name. ⚠️ Microsoft publishes its own
@@ -404,8 +404,8 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     above), so the umbrella root carries none.
   ✅ Decided 2026-12-14: a new umbrella repo `ms-security`; the docs repo stays a separate repo and
   becomes one of its submodules. Steps: `docs/repo-migration-plan.md`.
-  🔍 Open: whether the docs repo keeps the `contoso-health-partners` name once the hub README moves
-  (migration plan D1). How GitHub's web UI shows submodules is unverified.
+  ✅ The docs repo was renamed `ms-security-docs` on GitHub, 2026-12-14, so local and GitHub names
+  match (migration plan D1). 🔍 Open: how GitHub's web UI shows submodules is unverified.
 
 **📝 Workbench track, Post W1:** *Blocking AI Attribution in Git Commits.* Drafted 2026-09-12 at
 `blog/w1-blocking-ai-attribution-in-git-commits.md` — Peter's call the same day: the attribution hook

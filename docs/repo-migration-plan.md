@@ -9,9 +9,9 @@ submodules. Each step names who runs it: **P** = Peter (push, merge, commit via 
 ```
 GitHub                                      Local: ~/programming/ms-security/  (git repo = umbrella)
 pjfitzgibbons/ms-security      umbrella     ├── README.md            hub README (moves here from docs repo)
-pjfitzgibbons/contoso-health-partners       ├── CLAUDE.md            real file, was a symlink
+pjfitzgibbons/ms-security-docs                ├── CLAUDE.md            real file, was a symlink
                                docs repo    ├── .claude/rules/       workspace-wide rules, real files
-pjfitzgibbons/contoso-base-infra            ├── ms-security-docs/    submodule → contoso-health-partners
+pjfitzgibbons/contoso-base-infra            ├── ms-security-docs/    submodule → ms-security-docs
 pjfitzgibbons/contoso-patient-directory     ├── contoso-base-infra/  submodule
   (Act 1, later submodule)                  └── patient-directory/   submodule, added when it exists
 ```
@@ -26,7 +26,7 @@ pjfitzgibbons/contoso-patient-directory     ├── contoso-base-infra/  submo
 
 | # | Decision | Default if unanswered |
 |---|---|---|
-| D1 | Does the docs repo keep the GitHub name `contoso-health-partners`? | Keep; the hub README moves to the umbrella, so the name stops meaning "hub". |
+| D1 | Does the docs repo keep the GitHub name `contoso-health-partners`? | **Decided 2026-12-14: renamed to `ms-security-docs`**, matching the local folder. |
 | D2 | Umbrella visibility | Public, same as the docs repo. |
 
 ## Steps
@@ -60,7 +60,7 @@ Commit step 1 and the `docs/repo-migration-plan.md` through Orca; PR; merge to `
 The existing clones are already valid git repos, so `git submodule add` stages them without cloning:
 ```
 cd ~/programming/ms-security
-git submodule add https://github.com/pjfitzgibbons/contoso-health-partners.git ms-security-docs
+git submodule add https://github.com/pjfitzgibbons/ms-security-docs.git ms-security-docs
 git submodule add https://github.com/pjfitzgibbons/contoso-base-infra.git contoso-base-infra
 ```
 Commit via Orca, push. (`patient-directory` joins in Act 1 when its repo exists.)
