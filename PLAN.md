@@ -473,7 +473,7 @@ then.
 `patient-directory` — oldest app, most Microsoft-shaped, right vehicle for the Azure mental model.
 Naive on purpose: a connection string in app settings, a local users table, no MFA.
 
-- **1.0** Workspace and repo setup, before anything touches Azure (MSS-16, blocks MSS-5). Added 2026-12-13.
+- **1.0** ✅ Workspace and repo setup, before anything touches Azure (MSS-16, blocks MSS-5). Added 2026-12-13, done 2026-12-14: `contoso-base-infra` carries the settings and hook; umbrella `ms-security` pushed with both submodules. Steps: `docs/repo-migration-plan.md`.
   - **Claude config in every repo.** `settings.json` is read from the launch directory only, so
     each repo carries its own copy of `.claude/settings.json` and the attribution hook with its
     test. `contoso-base-infra` has neither today: a session started there runs without the deny
