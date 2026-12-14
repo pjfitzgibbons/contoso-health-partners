@@ -65,9 +65,10 @@ analysis in `ms-security-docs/PLAN.md` — read it before proposing work.
       for every repo: component = repo, fix version = Act. Scheme in
       `docs/adr/0003-jira-tracking.md`. Do not file work as GitHub issues. Harness and IDE building
       is not tracked; Orca covers it. Size is `Story point estimate`, on every work type (2026-12-13).
-- [x] **0.6** Moved to Act 1 (2026-12-13): the hub README goes in an **umbrella repo** — the
-      workspace folder as a git repo holding the five repos as submodules, plus the workspace
-      `CLAUDE.md` and shared rules. Leading option, built with the first app repo; PLAN.md *0.6*.
+- [x] **0.6** Moved to Act 1 (2026-12-13), decided 2026-12-14: a **new umbrella repo
+      `ms-security`** at `~/programming/ms-security/` holds the docs repo and each app repo as
+      submodules, plus the workspace `CLAUDE.md`, shared `.claude/rules/` and the hub README.
+      Steps: `docs/repo-migration-plan.md`; PLAN.md *0.6*, *1.0*.
 
 Update this section at every ⏸ checkpoint. Keep it to a resume point — narrative, decisions and
 detail belong in `ms-security-docs/PLAN.md`.

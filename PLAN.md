@@ -110,12 +110,12 @@ story clean.
 | `referral-intake` | `contoso-referral-intake` | Act 2 |
 | `caretasks` | `contoso-caretasks` | Act 2 |
 | `contoso-base-infra` | `contoso-base-infra` | Act 1 |
-| `~/programming/ms-security/` (umbrella, submodules) | 🔍 name open | Act 1 — leading option, Act 0.6 |
+| `~/programming/ms-security/` (umbrella; the docs repo and app repos are submodules) | `ms-security` | Decided 2026-12-14, Act 1.0 |
 
 Three rules: a shared **`contoso-`** prefix does the visual grouping, since GitHub has no folders;
 a shared **topic** (`contoso-health-partners`) does the actual discovery; and **the docs repo is the
 hub** — its README is the front door every post links to, pointing onward to the three apps.
-(Leading option for Act 1: the hub moves to the umbrella repo — Act 0.6.)
+(Decided 2026-12-14: the hub README moves to the umbrella repo `ms-security` — Act 0.6.)
 `contoso-` reads instantly as "fictional company, teaching artifact" to an audience that reads Azure
 documentation, which is the whole reason the premise picked the name. ⚠️ Microsoft publishes its own
 Contoso samples, so each app README carries a line disowning any official affiliation (Editorial
@@ -374,7 +374,7 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     `blog-voice.md` written. **Deferred to Act 1 (decided 2026-12-13):** where workspace-wide
     rules live. The workspace root is not a repo and a symlinked rule file is silently dropped, so
     the choice is an umbrella repo or a real copy per repo; it is made when the first app repo
-    exists. **Leading option (2026-12-13): the umbrella repo** — see 0.6.
+    exists. **Decided 2026-12-14: the umbrella repo `ms-security`** — see 0.6.
   - 🏛 How config resolves, and the decision rule for MCP vs skill vs subagent vs rule vs command.
 - **0.4** ✅ Local toolchain. Present: `node` 21, `python3`, `docker`, `git` 2.39, `uv` 0.11.7
   (a dependency of the `wp-publish` skill), `gh` 2.100.0 (authenticated; pulled forward from Act 8
@@ -402,9 +402,10 @@ Eight Acts plus an Interlude. Each ends with a blog post and a ⏸ checkpoint.
     ([git-submodule](https://git-scm.com/docs/git-submodule), `add`).
   - Any `.mcp.json` at the umbrella root reaches every repo below it (the config-resolution table
     above), so the umbrella root carries none.
-  🔍 Open: the umbrella's GitHub name, and whether the docs repo keeps the
-  `contoso-health-partners` name (it is the hub today, *Repo naming*). How GitHub's web UI shows
-  submodules is unverified.
+  ✅ Decided 2026-12-14: a new umbrella repo `ms-security`; the docs repo stays a separate repo and
+  becomes one of its submodules. Steps: `docs/repo-migration-plan.md`.
+  🔍 Open: whether the docs repo keeps the `contoso-health-partners` name once the hub README moves
+  (migration plan D1). How GitHub's web UI shows submodules is unverified.
 
 **📝 Workbench track, Post W1:** *Blocking AI Attribution in Git Commits.* Drafted 2026-09-12 at
 `blog/w1-blocking-ai-attribution-in-git-commits.md` — Peter's call the same day: the attribution hook
@@ -472,6 +473,16 @@ then.
 `patient-directory` — oldest app, most Microsoft-shaped, right vehicle for the Azure mental model.
 Naive on purpose: a connection string in app settings, a local users table, no MFA.
 
+- **1.0** Workspace and repo setup, before anything touches Azure (MSS-16, blocks MSS-5). Added 2026-12-13.
+  - **Claude config in every repo.** `settings.json` is read from the launch directory only, so
+    each repo carries its own copy of `.claude/settings.json` and the attribution hook with its
+    test. `contoso-base-infra` has neither today: a session started there runs without the deny
+    rules or the hook.
+  - **The umbrella repo** (Act 0.6, decided 2026-12-14): a new repo `ms-security` at the workspace
+    folder. It holds the hub README, the workspace `CLAUDE.md` and the shared `.claude/rules/`, and
+    takes the docs repo and each app repo that exists as submodules.
+  - **Where shared rules live** (Act 0.3): in the umbrella, `.claude/rules/`. A repo that needs a
+    rule of its own carries a copy.
 - **1.1** Azure from zero: signup, what the free tier actually gives you, where the meter starts.
   **Cost guardrails before creating anything** — and 🏛 the guardrail hierarchy, because the
   obvious answer is the weakest one:
