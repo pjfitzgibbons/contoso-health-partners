@@ -512,8 +512,17 @@ Naive on purpose: a connection string in app settings, a local users table, no M
     row. Those are two authorization systems sharing a vocabulary. The resource-tree model is
     seductive enough that people try to stretch it over application data, and it tears. Act 5.8
     is where we watch it tear.
-- **1.3** `az login`, tenant and subscription orientation, first resource group. Naming and tagging
-  conventions — which become compliance evidence in Act 3, so tag now.
+- **1.3** `az login`, tenant and subscription orientation, first resource group. Naming convention
+  from the first resource, since names can't change after creation. **No tags, on purpose** —
+  decided 2026-12-17: `patient-directory` is a 2016 app and arrives in Azure untagged. Azure has
+  had tags since 2014; this org didn't use them. Tagging arrives with `referral-intake` (Act 2.1),
+  and `patient-directory` is back-filled then. Conventions and the first resource group's command:
+  `docs/naming-and-tagging.md` (MSS-7).
+  - 📝 **Blog note: historical realism.** The scenario holds back some modern tooling on purpose
+    so that each app arrives the way an org of its era would have built it. The mismatches are
+    deliberate: tags exist from 2014 but are skipped until 2021, while Act 1.6 uses Bicep, which
+    shipped in 2021, on a 2016 app. The post says so up front, so readers don't take
+    the gaps for mistakes.
 - **1.4** Scaffold `patient-directory` from `dotnet new ca-sln`. Running locally against SQL Server
   in Docker first.
   - **The bolted-on REST API.** Around 2019 the referral team "needed to look up patients," so
@@ -581,6 +590,12 @@ Era order: `referral-intake` (2021), then `caretasks` (2024).
 - **2.1** `referral-intake`: FastAPI template, running locally on its shipped Postgres first,
   then pointed at its own Neon project. Homegrown JWT, bcrypt, superuser from an env var, a
   generous token expiry nobody revisited.
+  - **Tagging starts here.** Decided 2026-12-17. The 2021 team builds with Bicep from day one —
+    Bicep v0.3 was production-ready in March 2021
+    ([Bicep FAQ](https://learn.microsoft.com/azure/azure-resource-manager/bicep/frequently-asked-questions))
+    — and its templates carry the five tags in `docs/naming-and-tagging.md`. The org then decides
+    to back-fill the same tags onto `patient-directory`'s resources, by hand, in its Bicep. Any
+    tag still missing at Act 3 is a finding.
 - **2.2** `caretasks`: Next.js + Prisma, running locally on its shipped Postgres first, then pointed
   at its own Neon project. Credentials login bolted on.
 - **2.3** Each app gets its **own** resource group, database server, deploy pipeline, users table,
