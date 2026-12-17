@@ -58,7 +58,7 @@ values are lowercase.
 | `app` | Repo name: `patient-directory`, `referral-intake`, `caretasks`, `contoso-base-infra` | Functional | Which system a resource belongs to: the system inventory Act 3 needs. |
 | `env` | `test` or `prod` | Functional | Which resources are production. |
 | `owner` | The owning team: `enterprise` for `patient-directory`, `platform` for `contoso-base-infra` | Ownership | Who is accountable for the resource. |
-| `data-class` | `phi` if the resource stores or processes patient data; otherwise `none` | Classification | Which resources are in HIPAA scope. |
+| `data-class` | `phi` if the resource stores or processes patient data; otherwise `none` | Classification | Which resources hold patient data. |
 | `repo` | GitHub repo that defines it: `pjfitzgibbons/contoso-patient-directory` | Functional | Where its change history lives. |
 
 - `data-class: phi` is set by what the resource *would* hold in the fiction. Every byte is
