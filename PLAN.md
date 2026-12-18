@@ -505,10 +505,12 @@ Naive on purpose: a connection string in app settings, a local users table, no M
   portal, the CLI and Bicep are all just clients of **Azure Resource Manager**. ARM is declarative
   and idempotent: you describe desired state, ARM reconciles. RBAC hangs off the resource tree and
   inherits downward. Regions, availability, data residency. Contrast with AWS's flatter account
-  model, which is the mental model most people arrive carrying.
+  model, which is the mental model most people arrive carrying. Walkthrough notes:
+  `docs/azure-mental-model.md` (MSS-6).
   - 🏛 **Critical distinction, stated here and referenced for the rest of the series:** Azure RBAC
-    governs the **management plane** — who may restart the App Service, read the Key Vault secret,
-    alter the SQL server's config. It says *nothing* about which clinician may see which patient
+    governs the **management plane** — who may restart the App Service, alter the SQL server's
+    config — and some resource data planes, such as reading a Key Vault secret through
+    `DataActions` (`docs/azure-mental-model.md` §7.2). It says *nothing* about which clinician may see which patient
     row. Those are two authorization systems sharing a vocabulary. The resource-tree model is
     seductive enough that people try to stretch it over application data, and it tears. Act 5.8
     is where we watch it tear.
@@ -578,6 +580,9 @@ conceptual walkthrough, ~12 min read.
 **📝 Post 2b:** *Deploying a 2016 .NET app to Azure, for real* — the hands-on companion.
 *(Split because one post covering both would run long. Confirm the split is needed once 2a is
 drafted — if it lands under 15 minutes, merge them.)*
+**📝 Post 2c:** *HIPAA vs PCI DSS: two ways to draw compliance scope* — the tagging review's
+finding: PCI DSS system-based scoping applied to a design HIPAA scopes by data. Cross-matrix scope
+in MSS-19.
 **⏸ Checkpoint:** app live behind the allowlist, cost guardrails armed, Bicep reproduces it from
 scratch, policy denies a deliberately oversized SKU.
 
